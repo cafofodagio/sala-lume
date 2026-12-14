@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sala Lume — espaço da equipe</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<style>
+  :root{--bg:#171310;--panel:#221c17;--panel2:#2b231c;--line:#3d322a;--text:#f3e9dc;--muted:#b8a58e;--amber:#f2b04e;--amber2:#ffd58a;--ok:#7fc97f;--bad:#e07a6a;--daniel:#f2b04e;--thomas:#7fb3d5;--lume:#c39bd3}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:system-ui,-apple-system,'Segoe UI',sans-serif;background:var(--bg);color:var(--text);height:100dvh;display:flex;flex-direction:column}
+  header{background:var(--panel);border-bottom:1px solid var(--line);padding:10px 14px;display:flex;align-items:center;gap:10px}
+  header h1{font-size:17px;font-weight:700}
+  header .sub{font-size:12px;color:var(--muted)}
+  header .sp{flex:1}
+  button{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:7px 12px;cursor:pointer;font-size:14px}
+  button:hover{border-color:var(--amber)}
+  button.primary{background:var(--amber);color:#241a0d;border-color:var(--amber);font-weight:700}
+  button.ok{background:#2e4a2e;border-color:#4a7a4a}
+  button.bad{background:#4a2e2a;border-color:#7a4a42}
+  input,textarea,select{background:#171310;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:9px 11px;font-size:15px;width:100%}
+  #login{max-width:380px;margin:12vh auto;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:26px;width:calc(100% - 32px)}
+  #login h2{margin-bottom:6px}
+  #login p{color:var(--muted);font-size:14px;margin-bottom:16px}
+  #login .row{margin-bottom:12px}
+  #app{display:none;flex:1;min-height:0}
+  #app.on{display:flex}
+  #side{width:250px;background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column}
+  #side .hd{padding:12px 14px;font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;display:flex;justify-content:space-between;align-items:center}
+  #projects{overflow-y:auto;flex:1;padding:0 8px 8px}
+  .proj{padding:10px 12px;border-radius:10px;cursor:pointer;font-size:15px;display:flex;justify-content:space-between;gap:8px}
+  .proj:hover{background:var(--panel2)}
+  .proj.active{background:var(--panel2);outline:1px solid var(--amber)}
+  .badge{background:var(--amber);color:#241a0d;font-size:11px;font-weight:700;border-radius:20px;padding:1px 7px}
+  #main{flex:1;display:flex;flex-direction:column;min-width:0}
+  #thread{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px}
+  .msg{max-width:min(680px,92%);background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 14px}
+  .msg.me{align-self:flex-end;background:#2e2517;border-color:#57431f}
+  .msg .who{font-size:12px;font-weight:700;margin-bottom:4px}
+  .who.daniel{color:var(--daniel)}.who.thomas{color:var(--thomas)}.who.lume{color:var(--lume)}
+  .msg .when{font-size:11px;color:var(--muted);font-weight:400;margin-left:6px}
+  .msg .body{white-space:pre-wrap;word-break:break-word;font-size:15px;line-height:1.45}
+  .msg .file{margin-top:8px}
+  .msg .file img{max-width:100%;border-radius:10px}
+  .msg .file a{color:var(--amber2)}
+  .appr{margin-top:10px;border-top:1px dashed var(--line);padding-top:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .appr .st{font-size:13px;color:var(--muted)}
+  .appr .st.approved{color:var(--ok)}.appr .st.rejected{color:var(--bad)}
+  #composer{border-top:1px solid var(--line);background:var(--panel);padding:10px;display:flex;flex-direction:column;gap:8px}
+  #composer .row{display:flex;gap:8px;align-items:flex-end}
+  #composer textarea{flex:1;resize:none;min-height:44px;max-height:140px}
+  #composer .opts{display:flex;gap:14px;align-items:center;font-size:13px;color:var(--muted)}
+  #composer label{display:flex;gap:6px;align-items:center;cursor:pointer}
+  #composer input[type=checkbox]{width:auto}
+  #fileName{font-size:13px;color:var(--amber2)}
+  #menuBtn{display:none}
+  @media (max-width:760px){
+    #side{position:fixed;inset:0 auto 0 0;z-index:20;transform:translateX(-100%);transition:transform .2s;width:78vw;max-width:300px}
+    #side.open{transform:none;box-shadow:0 0 40px rgba(0,0,0,.6)}
+    #menuBtn{display:block}
+  }
+</style>
+</head>
+<body>
+<header>
+  <button id="menuBtn">☰</button>
+  <div>
+    <h1>Sala Lume</h1>
+    <div class="sub">Espaço de trabalho da equipe — Daniel · Thomas · Lume</div>
+  </div>
+  <div class="sp"></div>
+  <button id="logout" style="display:none">Sair</button>
+</header>
+
+<div id="login">
+  <h2 id="loginTitle">Entrar</h2>
+  <p id="loginText">Acesso do Daniel à sala da equipe.</p>
+  <div class="row"><input id="liUser" placeholder="Usuário" autocomplete="username"></div>
+  <div class="row"><input id="liPass" type="password" placeholder="Senha" autocomplete="current-password"></div>
+  <button class="primary" id="liBtn" style="width:100%">Entrar</button>
+  <p id="liErr" style="color:var(--bad);margin-top:10px"></p>
+</div>
+
+<div id="app">
+  <aside id="side">
+    <div class="hd"><span>Projetos</span><button id="newProj" title="Novo projeto">+</button></div>
+    <div id="projects"></div>
+  </aside>
+  <main id="main">
+    <div id="thread"></div>
+    <div id="composer">
+      <div class="row">
+        <textarea id="text" placeholder="Escreva para a equipe…"></textarea>
+        <button class="primary" id="send">Enviar</button>
+      </div>
+      <div class="opts">
+        <label><input type="checkbox" id="asApproval"> Pedir aprovação</label>
+        <button id="attachBtn">Anexar arquivo</button>
+        <span id="fileName"></span>
+        <input type="file" id="fileInput" style="display:none">
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+const sb = supabase.createClient(window.SALA_CONFIG.url, window.SALA_CONFIG.anonKey);
+let token = localStorage.getItem('sala_token') || null;
+let username = localStorage.getItem('sala_user') || null;
+let currentProject = null;
+let projects = [];
+let messages = [];
+let pendingFile = null;
+let channel = null;
+
+const $ = id => document.getElementById(id);
+const esc = s => (s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtTime = iso => new Date(iso).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+const NAMES = {daniel:'Daniel', thomas:'Thomas', lume:'Lume'};
+
+async function rpc(name, args){ const {data, error} = await sb.rpc(name, args); if(error) throw error; return data; }
+
+async function checkFirstRun(){
+  const {data} = await sb.from('projects').select('id').limit(1);
+  // Se não há token, mostramos login; a criação da primeira conta é detectada pelo erro users_exist no login.
+}
+$('liBtn').onclick = async () => {
+  const u = $('liUser').value.trim(), p = $('liPass').value;
+  $('liErr').textContent = '';
+  try{
+    let r = await rpc('web_login_token', {p_username: u, p_password: p});
+    if(!r.ok){
+      // tenta criar a primeira conta (só funciona se não existir usuário)
+      const c = await rpc('create_first_user', {p_username: u, p_password: p});
+      if(c.ok){ r = await rpc('web_login_token', {p_username: u, p_password: p}); }
+      else { $('liErr').textContent = 'Usuário ou senha incorretos.'; return; }
+    }
+    token = r.token; username = r.username;
+    localStorage.setItem('sala_token', token); localStorage.setItem('sala_user', username);
+    startApp();
+  }catch(e){ $('liErr').textContent = 'Erro: ' + e.message; }
+};
+$('liPass').addEventListener('keydown', e => { if(e.key === 'Enter') $('liBtn').click(); });
+$('logout').onclick = () => { localStorage.removeItem('sala_token'); localStorage.removeItem('sala_user'); location.reload(); };
+$('menuBtn').onclick = () => $('side').classList.toggle('open');
+
+async function startApp(){
+  $('login').style.display = 'none';
+  $('app').classList.add('on');
+  $('logout').style.display = '';
+  await loadProjects();
+  subscribe();
+}
+async function loadProjects(){
+  const r = await rpc('api_list_projects', {p_token: token});
+  if(!r.ok){ alert('Sessão expirada. Entre de novo.'); $('logout').click(); return; }
+  projects = r.projects;
+  if(!currentProject && projects.length) currentProject = projects[0].id;
+  renderProjects();
+  await loadMessages();
+}
+function renderProjects(){
+  const el = $('projects'); el.innerHTML = '';
+  for(const p of projects){
+    const d = document.createElement('div');
+    d.className = 'proj' + (p.id === currentProject ? ' active' : '');
+    const pend = messages.filter(m => m.project_id === p.id && m.approval_status === 'pending').length;
+    d.innerHTML = `<span>${esc(p.name)}</span>` + (pend ? `<span class="badge">${pend} aprovação</span>` : '');
+    d.onclick = () => { currentProject = p.id; $('side').classList.remove('open'); renderProjects(); loadMessages(); };
+    el.appendChild(d);
+  }
+}
+$('newProj').onclick = async () => {
+  const name = prompt('Nome do novo projeto:');
+  if(!name) return;
+  const r = await rpc('api_create_project', {p_token: token, p_name: name});
+  if(r.ok){ currentProject = r.project_id; await loadProjects(); }
+};
+async function loadMessages(){
+  const r = await rpc('api_list_messages', {p_token: token, p_project_id: currentProject, p_limit: 300});
+  messages = r.ok ? r.messages : [];
+  renderThread(); renderProjects();
+}
+function renderThread(){
+  const el = $('thread'); el.innerHTML = '';
+  for(const m of messages){
+    const d = document.createElement('div');
+    d.className = 'msg' + (m.author === 'daniel' ? ' me' : '');
+    let fileHtml = '';
+    if(m.file_url){
+      if(/\.(png|jpe?g|gif|webp)$/i.test(m.file_url)) fileHtml = `<div class="file"><img src="${esc(m.file_url)}" alt="${esc(m.file_name||'')}"></div>`;
+      else fileHtml = `<div class="file">📎 <a href="${esc(m.file_url)}" target="_blank" rel="noopener">${esc(m.file_name||'arquivo')}</a></div>`;
+    }
+    let appr = '';
+    if(m.kind === 'approval_request'){
+      if(m.approval_status === 'pending'){
+        appr = `<div class="appr"><span class="st">Aguardando aprovação do Daniel</span><button class="ok" data-appr="${m.id}">Aprovar</button><button class="bad" data-rej="${m.id}">Recusar</button></div>`;
+      } else {
+        appr = `<div class="appr"><span class="st ${m.approval_status}">${m.approval_status === 'approved' ? '✓ Aprovado pelo Daniel' : '✗ Recusado pelo Daniel'}</span></div>`;
+      }
+    }
+    d.innerHTML = `<div class="who ${m.author}">${NAMES[m.author]||m.author}<span class="when">${fmtTime(m.created_at)}</span></div><div class="body">${esc(m.body)}</div>${fileHtml}${appr}`;
+    el.appendChild(d);
+  }
+  el.scrollTop = el.scrollHeight;
+  el.querySelectorAll('[data-appr]').forEach(b => b.onclick = () => setApproval(b.dataset.appr, 'approved'));
+  el.querySelectorAll('[data-rej]').forEach(b => b.onclick = () => setApproval(b.dataset.rej, 'rejected'));
+}
+async function setApproval(id, status){
+  const r = await rpc('api_set_approval', {p_token: token, p_message_id: id, p_status: status});
+  if(r.ok) loadMessages(); else alert('Erro: ' + (r.error||''));
+}
+$('attachBtn').onclick = () => $('fileInput').click();
+$('fileInput').onchange = e => { pendingFile = e.target.files[0] || null; $('fileName').textContent = pendingFile ? pendingFile.name : ''; };
+$('send').onclick = async () => {
+  const body = $('text').value.trim();
+  if(!body && !pendingFile) return;
+  let fileUrl = null, fileName = null;
+  if(pendingFile){
+    const path = `${currentProject}/${Date.now()}-${pendingFile.name.replace(/[^\w.\-]+/g,'_')}`;
+    const {error} = await sb.storage.from('arquivos').upload(path, pendingFile);
+    if(error){ alert('Erro no anexo: ' + error.message); return; }
+    fileUrl = sb.storage.from('arquivos').getPublicUrl(path).data.publicUrl;
+    fileName = pendingFile.name;
+  }
+  const kind = $('asApproval').checked ? 'approval_request' : (pendingFile && !body ? 'file' : 'message');
+  const r = await rpc('api_post_message', {p_token: token, p_project_id: currentProject, p_body: body, p_kind: kind, p_file_url: fileUrl, p_file_name: fileName});
+  if(r.ok){ $('text').value=''; $('asApproval').checked=false; pendingFile=null; $('fileInput').value=''; $('fileName').textContent=''; loadMessages(); }
+  else alert('Erro ao enviar: ' + (r.error||''));
+};
+$('text').addEventListener('keydown', e => { if(e.key === 'Enter' && (e.ctrlKey || e.metaKey)) $('send').click(); });
+
+function subscribe(){
+  if(channel) sb.removeChannel(channel);
+  channel = sb.channel('sala-lume')
+    .on('postgres_changes', {event:'INSERT', schema:'public', table:'messages'}, payload => {
+      if(payload.new.project_id === currentProject){ messages.push(payload.new); renderThread(); }
+      renderProjects();
+    })
+    .on('postgres_changes', {event:'UPDATE', schema:'public', table:'messages'}, () => loadMessages())
+    .on('postgres_changes', {event:'INSERT', schema:'public', table:'projects'}, () => loadProjects())
+    .subscribe();
+}
+
+if(token){ startApp(); }
+</script>
+</body>
+</html>
