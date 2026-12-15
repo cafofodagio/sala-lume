@@ -71,6 +71,42 @@
   #micBtn.rec{background:#7a2e22;border-color:#e07a6a;color:#fff}
   #notifBtn.on{background:#2e5a3c;border-color:#7fd6a4;color:#dff5e6}
   .proj .badge{display:inline-block;background:#c0392b;color:#fff;border-radius:10px;padding:0 7px;font-size:12px;font-weight:700;margin-left:6px;vertical-align:middle}
+  /* Pacote 3 */
+  #pendBox{border-bottom:1px solid var(--line);padding:10px 12px;font-size:13px;display:none}
+  #pendBox.on{display:block}
+  #pendBox .t{color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-size:11px;margin-bottom:6px}
+  #pendBox .line{padding:3px 0;line-height:1.4}
+  #pendBox .wait{color:var(--amber2);font-weight:700}
+  #presenceBox{padding:8px 12px;font-size:12px;color:var(--muted);border-bottom:1px solid var(--line);display:none}
+  #presenceBox.on{display:block}
+  #presenceBox b{font-weight:700}
+  #sinceCard{display:none;background:#24331f;border-bottom:1px solid #4a7a4a;padding:10px 14px;font-size:14px;gap:10px;flex-wrap:wrap;align-items:center}
+  #sinceCard.on{display:flex}
+  #sinceCard .t{font-weight:700;color:#bfe3bf}
+  #sinceCard button{font-size:13px;padding:5px 10px}
+  #searchPanel{display:none;background:var(--panel);border-bottom:1px solid var(--line);padding:10px 14px}
+  #searchPanel.on{display:block}
+  #searchPanel .row{display:flex;gap:8px}
+  #searchResults{margin-top:10px;display:flex;flex-direction:column;gap:6px;max-height:40dvh;overflow-y:auto}
+  .sr{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 11px;cursor:pointer;font-size:14px;text-align:left;width:100%}
+  .sr .meta{font-size:12px;color:var(--muted);margin-bottom:2px}
+  #decBar{display:none;background:#2b2417;border-bottom:1px solid var(--line);padding:8px 14px;font-size:13px}
+  #decBar.on{display:block}
+  #decBar summary{cursor:pointer;color:var(--amber2);font-weight:700}
+  #decBar .dec{padding:5px 0;border-top:1px dashed var(--line);cursor:pointer}
+  #decBar .dec:hover{color:var(--amber2)}
+  .msg .quote{background:#171310;border-left:3px solid var(--amber);border-radius:6px;padding:6px 9px;margin-bottom:8px;font-size:13px;color:var(--muted);cursor:pointer;white-space:pre-wrap;word-break:break-word}
+  .msg .quote b{color:var(--text)}
+  .msg .decBadge{display:inline-block;background:#57431f;color:var(--amber2);border-radius:12px;padding:1px 8px;font-size:11px;font-weight:700;margin-left:6px}
+  .msg .claimNote{margin-top:8px;font-size:12px;color:#9fd0a8}
+  .msg .acts{margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+  .msg .acts button{font-size:12px;padding:4px 9px;border-radius:14px}
+  .msg .acts button.mine{border-color:var(--amber);color:var(--amber2)}
+  .msg .acts .rx{font-size:12px;color:var(--muted)}
+  #replyBar{display:none;background:#2b2417;border:1px solid var(--amber);border-radius:8px;padding:7px 10px;font-size:13px;align-items:center;gap:8px}
+  #replyBar.on{display:flex}
+  #replyBar .q{flex:1;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #replyBar button{padding:3px 9px;font-size:12px}
   @media (max-width:760px){
     #side{position:fixed;inset:0 auto 0 0;z-index:20;transform:translateX(-100%);transition:transform .2s;width:78vw;max-width:300px}
     #side.open{transform:none;box-shadow:0 0 40px rgba(0,0,0,.6)}
@@ -83,13 +119,19 @@
   <button id="menuBtn">☰</button>
   <div>
     <h1>Sala Lume</h1>
-    <div class="sub">Espaço de trabalho da equipe — Daniel · Thomas · Lume · v4</div>
+    <div class="sub">Espaço de trabalho da equipe — Daniel · Thomas · Lume · v5</div>
   </div>
   <div class="sp"></div>
+  <button id="searchBtn" style="display:none">🔍 Buscar</button>
   <button id="notifBtn" style="display:none">🔔 Ativar notificações</button>
   <button id="logout" style="display:none">Sair</button>
 </header>
 <div id="apprBar"></div>
+<div id="sinceCard"></div>
+<div id="searchPanel">
+  <div class="row"><input id="searchInput" placeholder="Buscar por palavra ou autor… (ex.: Laranja, thomas)"><button id="searchClose">Fechar</button></div>
+  <div id="searchResults"></div>
+</div>
 <div id="lightbox"><img alt="foto ampliada"></div>
 
 <div id="login">
@@ -103,12 +145,16 @@
 
 <div id="app">
   <aside id="side">
+    <div id="pendBox"></div>
+    <div id="presenceBox"></div>
     <div class="hd"><span>Projetos</span><button id="newProj" title="Novo projeto">+</button></div>
     <div id="projects"></div>
   </aside>
   <main id="main">
+    <div id="decBar"></div>
     <div id="thread"></div>
     <div id="composer">
+      <div id="replyBar"><span>↩ Citando:</span><span class="q" id="replyQuote"></span><button id="replyCancel">✕</button></div>
       <div class="row">
         <textarea id="text" placeholder="Escreva para a equipe…"></textarea>
         <button class="primary" id="send">Enviar</button>
@@ -133,11 +179,25 @@ let projects = [];
 let messages = [];
 let pendingFile = null;
 let channel = null;
+// Pacote 3
+let pacote3 = false;
+let replyTo = null; // {id, author, body}
+let presenceData = [];
+let pendingSummary = null;
+let sinceShown = false;
 
 const $ = id => document.getElementById(id);
 const esc = s => (s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmtTime = iso => new Date(iso).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
 const NAMES = {daniel:'Daniel', thomas:'Thomas', lume:'Lume'};
+const ago = iso => { if(!iso) return ''; const s = Math.max(0,(Date.now()-new Date(iso).getTime())/1000); if(s < 90) return 'agora'; if(s < 3600) return 'há ' + Math.round(s/60) + ' min'; if(s < 86400) return 'há ' + Math.round(s/3600) + ' h'; return 'há ' + Math.round(s/86400) + ' d'; };
+const projName = id => (projects.find(p => p.id === id) || {}).name || 'projeto';
+async function gotoMessage(pid, mid){
+  currentProject = pid; markRead(pid); unreadCounts[pid] = 0; $('side').classList.remove('open');
+  renderProjects(); await loadMessages();
+  const card = $('thread').querySelector(`[data-mid="${mid}"]`);
+  if(card){ card.scrollIntoView({behavior:'smooth', block:'center'}); card.classList.add('flash'); setTimeout(()=>card.classList.remove('flash'), 2500); }
+}
 
 async function rpc(name, args){ const {data, error} = await sb.rpc(name, args); if(error) throw error; return data; }
 
@@ -169,11 +229,79 @@ async function startApp(){
   $('login').style.display = 'none';
   $('app').classList.add('on');
   $('logout').style.display = '';
+  $('searchBtn').style.display = '';
+  await detectPacote3();
   await loadProjects();
   subscribe();
   loadApprovalsBar();
-  loadUnread();
+  await loadUnread();
+  showSinceCard();
+  loadPending();
+  touchPresence();
+  setInterval(touchPresence, 60000);
   initPush();
+}
+// Pacote 3 ativo? (SQL rodado) — sem ele, a sala segue na v4 + busca/resumo locais
+async function detectPacote3(){
+  try{ const r = await rpc('api_pending_summary', {p_token: token}); pacote3 = !!(r && r.ok); if(pacote3){ pendingSummary = r.summary; presenceData = r.presence || []; } }
+  catch(e){ pacote3 = false; }
+}
+async function touchPresence(){
+  if(!pacote3) return;
+  try{ await rpc('api_touch_presence', {p_token: token}); }catch(e){}
+}
+async function loadPending(){
+  try{
+    if(pacote3){
+      const r = await rpc('api_pending_summary', {p_token: token});
+      if(r && r.ok){ pendingSummary = r.summary; presenceData = r.presence || []; }
+    } else {
+      // v1 sem SQL: deriva das mensagens recentes
+      const {data} = await sb.from('messages').select('project_id,author,kind,approval_status,created_at').order('created_at', {ascending:false}).limit(500);
+      pendingSummary = projects.map(p => {
+        const ms = (data||[]).filter(m => m.project_id === p.id);
+        return {project_id: p.id, project_name: p.name,
+          pending_approvals: ms.filter(m => m.kind === 'approval_request' && m.approval_status === 'pending').length,
+          decisions: 0, last_author: ms.length ? ms[0].author : null, last_at: ms.length ? ms[0].created_at : null, claims: []};
+      });
+    }
+    renderPending(); renderPresence();
+  }catch(e){ /* painel é acessório */ }
+}
+function renderPending(){
+  const box = $('pendBox'); if(!pendingSummary){ box.classList.remove('on'); return; }
+  const lines = [];
+  for(const s of pendingSummary){
+    const parts = [];
+    if(s.pending_approvals) parts.push(`<span class="wait">⏳ ${s.pending_approvals} aguardando você</span>`);
+    for(const c of (s.claims || [])) parts.push(`✍️ ${NAMES[c.author]||c.author} respondendo`);
+    if(s.decisions) parts.push(`📌 ${s.decisions} decisão(ões)`);
+    if(s.last_author) parts.push(`última: ${NAMES[s.last_author]||s.last_author} ${ago(s.last_at)}`);
+    if(parts.length) lines.push(`<div class="line"><b>${esc(s.project_name)}</b> — ${parts.join(' · ')}</div>`);
+  }
+  box.innerHTML = `<div class="t">Pendências</div>` + (lines.length ? lines.join('') : '<div class="line">Nada pendente. 🎉</div>');
+  box.classList.add('on');
+}
+function renderPresence(){
+  const box = $('presenceBox');
+  if(!pacote3 || !presenceData.length){ box.classList.remove('on'); return; }
+  box.innerHTML = presenceData.map(p =>
+    `<div><b class="who ${p.author}">${NAMES[p.author]||p.author}</b> · última atividade ${ago(p.last_seen)}${p.working_on ? ' · trabalhando numa resposta' : ''}</div>`).join('');
+  box.classList.add('on');
+}
+// Cartão "desde que você saiu": o que chegou na sua ausência, por espaço
+function showSinceCard(){
+  if(sinceShown) return; sinceShown = true;
+  const entries = Object.entries(unreadCounts).filter(([,n]) => n > 0);
+  const total = entries.reduce((a,[,n]) => a+n, 0);
+  const card = $('sinceCard');
+  if(!total){ card.classList.remove('on'); return; }
+  card.innerHTML = `<span class="t">👋 Desde que você saiu: ${total} mensagem(ns) nova(s)</span>` +
+    entries.map(([pid,n]) => `<button data-since="${pid}">${esc(projName(pid))} · ${n}</button>`).join('') +
+    `<button data-since-close="1">Entendi</button>`;
+  card.classList.add('on');
+  card.querySelectorAll('[data-since]').forEach(b => b.onclick = () => { currentProject = b.dataset.since; markRead(currentProject); unreadCounts[currentProject] = 0; renderProjects(); loadMessages(); card.classList.remove('on'); });
+  card.querySelector('[data-since-close]').onclick = () => card.classList.remove('on');
 }
 async function loadProjects(){
   const r = await rpc('api_list_projects', {p_token: token});
@@ -230,12 +358,25 @@ async function loadMessages(){
   messages = r.ok ? dedupe(r.messages) : [];
   renderThread(); renderProjects();
 }
+function renderDecisions(){
+  const bar = $('decBar');
+  const decs = messages.filter(m => m.is_decision);
+  if(!decs.length){ bar.classList.remove('on'); bar.innerHTML = ''; return; }
+  bar.innerHTML = `<details><summary>📌 Decisões deste espaço (${decs.length})</summary>` +
+    decs.map(m => `<div class="dec" data-dec="${m.id}"><b>${NAMES[m.author]||m.author}</b> · ${fmtTime(m.created_at)} — ${esc((m.body||'').slice(0,120))}</div>`).join('') + `</details>`;
+  bar.classList.add('on');
+  bar.querySelectorAll('[data-dec]').forEach(d => d.onclick = () => gotoMessage(currentProject, d.dataset.dec));
+}
 function renderThread(){
   messages = dedupe(messages);
+  renderDecisions();
   const el = $('thread'); el.innerHTML = '';
   for(const m of messages){
     const d = document.createElement('div');
     d.className = 'msg' + (m.author === 'daniel' ? ' me' : '');
+    d.dataset.mid = m.id;
+    let quote = '';
+    if(m.reply_to) quote = `<div class="quote" data-quote="${m.reply_to_id}"><b>${NAMES[m.reply_to.author]||m.reply_to.author}:</b> ${esc((m.reply_to.body||'').slice(0,200))}</div>`;
     let fileHtml = '';
     if(m.file_url){
       if(/\.(png|jpe?g|gif|webp)$/i.test(m.file_url)) fileHtml = `<div class="file"><img src="${esc(m.file_url)}" alt="${esc(m.file_name||'')}" data-zoom="${esc(m.file_url)}"></div>`;
@@ -249,14 +390,33 @@ function renderThread(){
         appr = `<div class="appr"><span class="st ${m.approval_status}">${m.approval_status === 'approved' ? '✓ Aprovado pelo Daniel' : '✗ Recusado pelo Daniel'}</span></div>`;
       }
     }
-    d.innerHTML = `<div class="who ${m.author}">${NAMES[m.author]||m.author}<span class="when">${fmtTime(m.created_at)}</span></div><div class="body">${esc(m.body)}</div>${fileHtml}${appr}`;
+    let claimNote = '';
+    if(m.claim) claimNote = `<div class="claimNote">✍️ ${NAMES[m.claim.author]||m.claim.author} está respondendo a esta mensagem…</div>`;
+    let acts = '';
+    if(pacote3){
+      const rx = m.reactions || [];
+      const myRx = rx.some(r => r.author === username);
+      const rxTxt = rx.length ? `<span class="rx">👍 ${rx.map(r => NAMES[r.author]||r.author).join(', ')}</span>` : '';
+      const claimBtn = (m.claim && m.claim.author === username)
+        ? `<button data-release="${m.id}">Soltar</button>`
+        : `<button data-claim="${m.id}">🙋 Eu respondo</button>`;
+      acts = `<div class="acts"><button data-rx="${m.id}" class="${myRx ? 'mine' : ''}" title="Vi, sem ação necessária">👍</button>${rxTxt}${claimBtn}<button data-dec-toggle="${m.id}" class="${m.is_decision ? 'mine' : ''}">📌 Decisão</button><button data-cite="${m.id}">↩ Citar</button></div>`;
+    }
+    d.innerHTML = `<div class="who ${m.author}">${NAMES[m.author]||m.author}<span class="when">${fmtTime(m.created_at)}</span>${m.is_decision ? '<span class="decBadge">📌 decisão</span>' : ''}</div>${quote}<div class="body">${esc(m.body)}</div>${fileHtml}${appr}${claimNote}${acts}`;
     el.appendChild(d);
   }
   el.scrollTop = el.scrollHeight;
   el.querySelectorAll('[data-appr]').forEach(b => b.onclick = () => setApproval(b.dataset.appr, 'approved'));
   el.querySelectorAll('[data-rej]').forEach(b => b.onclick = () => setApproval(b.dataset.rej, 'rejected'));
   el.querySelectorAll('[data-zoom]').forEach(img => img.onclick = () => { const lb = $('lightbox'); lb.querySelector('img').src = img.dataset.zoom; lb.classList.add('on'); });
+  el.querySelectorAll('[data-quote]').forEach(q => q.onclick = () => gotoMessage(currentProject, q.dataset.quote));
+  el.querySelectorAll('[data-rx]').forEach(b => b.onclick = async () => { await rpc('api_toggle_reaction', {p_token: token, p_message_id: b.dataset.rx}); loadMessages(); });
+  el.querySelectorAll('[data-claim]').forEach(b => b.onclick = async () => { await rpc('api_claim_message', {p_token: token, p_message_id: b.dataset.claim}); loadMessages(); loadPending(); });
+  el.querySelectorAll('[data-release]').forEach(b => b.onclick = async () => { await rpc('api_release_claim', {p_token: token, p_message_id: b.dataset.release}); loadMessages(); loadPending(); });
+  el.querySelectorAll('[data-dec-toggle]').forEach(b => b.onclick = async () => { const m = messages.find(x => x.id === b.dataset.decToggle); await rpc('api_set_decision', {p_token: token, p_message_id: b.dataset.decToggle, p_is_decision: !(m && m.is_decision)}); loadMessages(); loadPending(); });
+  el.querySelectorAll('[data-cite]').forEach(b => b.onclick = () => { const m = messages.find(x => x.id === b.dataset.cite); if(!m) return; replyTo = {id: m.id, author: m.author, body: m.body || ''}; $('replyQuote').textContent = `${NAMES[m.author]||m.author}: ${(m.body||'').slice(0,120)}`; $('replyBar').classList.add('on'); $('text').focus(); });
 }
+$('replyCancel').onclick = () => { replyTo = null; $('replyBar').classList.remove('on'); };
 $('lightbox').onclick = () => $('lightbox').classList.remove('on');
 
 // Barra fixa de aprovações pendentes (todos os projetos)
@@ -269,12 +429,9 @@ async function loadApprovalsBar(){
     bar.innerHTML = `<span class="t">⏳ ${data.length} aprovação(ões) pendente(s):</span>` + data.map(m =>
       `<button data-goto="${m.project_id}|${m.id}">${esc(projName(m.project_id))} · ${NAMES[m.author]||m.author} · ${esc((m.body||'').slice(0,40))}…</button>`).join('');
     bar.classList.add('on');
-    bar.querySelectorAll('[data-goto]').forEach(b => b.onclick = async () => {
+    bar.querySelectorAll('[data-goto]').forEach(b => b.onclick = () => {
       const [pid, mid] = b.dataset.goto.split('|');
-      currentProject = pid; $('side').classList.remove('open');
-      renderProjects(); await loadMessages();
-      const cards = $('thread').querySelectorAll('.msg');
-      for(const c of cards){ if(c.innerHTML.includes(mid)){ c.scrollIntoView({behavior:'smooth', block:'center'}); c.classList.add('flash'); setTimeout(()=>c.classList.remove('flash'), 2500); break; } }
+      gotoMessage(pid, mid);
     });
   }catch(e){ /* barra é acessória; silêncio em erro */ }
 }
@@ -327,8 +484,12 @@ $('send').onclick = async () => {
       // cancela automaticamente pedidos pendentes anteriores do mesmo autor neste projeto
       try{ await rpc('api_supersede_approvals', {p_token: token, p_project_id: currentProject}); }catch(e){}
     }
-    const r = await rpc('api_post_message', {p_token: token, p_project_id: currentProject, p_body: body, p_kind: kind, p_file_url: fileUrl, p_file_name: fileName});
-    if(r.ok){ $('text').value=''; $('asApproval').checked=false; pendingFile=null; $('fileInput').value=''; $('fileName').textContent=''; loadMessages(); loadApprovalsBar(); }
+    let finalBody = body;
+    if(replyTo && !pacote3) finalBody = `↩ ${NAMES[replyTo.author]||replyTo.author}: "${(replyTo.body||'').slice(0,160)}"\n\n` + body;
+    const args = {p_token: token, p_project_id: currentProject, p_body: finalBody, p_kind: kind, p_file_url: fileUrl, p_file_name: fileName};
+    if(replyTo && pacote3) args.p_reply_to_id = replyTo.id;
+    const r = await rpc('api_post_message', args);
+    if(r.ok){ $('text').value=''; $('asApproval').checked=false; pendingFile=null; $('fileInput').value=''; $('fileName').textContent=''; replyTo=null; $('replyBar').classList.remove('on'); loadMessages(); loadApprovalsBar(); loadPending(); }
     else alert('Erro ao enviar: ' + (r.error||''));
   }finally{ sending = false; $('send').disabled = false; }
 };
@@ -338,13 +499,41 @@ function subscribe(){
   if(channel) sb.removeChannel(channel);
   channel = sb.channel('sala-lume')
     .on('postgres_changes', {event:'INSERT', schema:'public', table:'messages'}, payload => {
-      if(payload.new.project_id === currentProject && !messages.some(m => m.id === payload.new.id)){ messages.push(payload.new); renderThread(); markRead(currentProject); }
-      renderProjects(); loadApprovalsBar(); loadUnread();
+      if(payload.new.project_id === currentProject && !messages.some(m => m.id === payload.new.id)){ loadMessages(); markRead(currentProject); }
+      renderProjects(); loadApprovalsBar(); loadUnread(); loadPending();
     })
-    .on('postgres_changes', {event:'UPDATE', schema:'public', table:'messages'}, () => { loadMessages(); loadApprovalsBar(); })
+    .on('postgres_changes', {event:'UPDATE', schema:'public', table:'messages'}, () => { loadMessages(); loadApprovalsBar(); loadPending(); })
     .on('postgres_changes', {event:'INSERT', schema:'public', table:'projects'}, () => loadProjects())
+    .on('postgres_changes', {event:'*', schema:'public', table:'message_reactions'}, () => { if(pacote3) loadMessages(); })
+    .on('postgres_changes', {event:'*', schema:'public', table:'message_claims'}, () => { if(pacote3){ loadMessages(); loadPending(); } })
+    .on('postgres_changes', {event:'*', schema:'public', table:'presence'}, () => { if(pacote3) loadPending(); })
     .subscribe();
 }
+
+// Busca (Pacote 3): por palavra ou autor, em todos os espaços
+$('searchBtn').onclick = () => { $('searchPanel').classList.add('on'); $('searchInput').focus(); };
+$('searchClose').onclick = () => { $('searchPanel').classList.remove('on'); $('searchResults').innerHTML = ''; $('searchInput').value = ''; };
+let searchTimer = null;
+$('searchInput').addEventListener('input', () => {
+  clearTimeout(searchTimer);
+  const q = $('searchInput').value.trim();
+  if(q.length < 2){ $('searchResults').innerHTML = ''; return; }
+  searchTimer = setTimeout(async () => {
+    let rows = [];
+    try{
+      if(pacote3){ const r = await rpc('api_search_messages', {p_token: token, p_query: q, p_limit: 50}); rows = (r && r.messages) || []; }
+      else { const {data} = await sb.from('messages').select('id,project_id,author,body,created_at').ilike('body', `%${q}%`).order('created_at', {ascending:false}).limit(50); rows = (data||[]).map(m => ({...m, project_name: projName(m.project_id)})); }
+    }catch(e){ rows = []; }
+    const box = $('searchResults');
+    box.innerHTML = rows.length ? '' : '<div class="sr">Nada encontrado para essa busca.</div>';
+    for(const m of rows){
+      const b = document.createElement('button'); b.className = 'sr';
+      b.innerHTML = `<div class="meta">${esc(m.project_name || projName(m.project_id))} · ${NAMES[m.author]||m.author} · ${fmtTime(m.created_at)}${m.is_decision ? ' · 📌 decisão' : ''}</div>${esc((m.body||'').slice(0,220))}`;
+      b.onclick = () => { $('searchPanel').classList.remove('on'); gotoMessage(m.project_id, m.id); };
+      box.appendChild(b);
+    }
+  }, 300);
+});
 
 // Notificações push (Pacote 2): service worker + inscrição do aparelho
 const VAPID_PUBLIC_KEY = 'BP_8rYowibfOg5DsxJ1YQeQDANYpmTcMgm5pRJK5N7zyaONOeAbuy9mv_l2CNmAOEXbDt7i0YDUbi4GTfCVqD8Y';
