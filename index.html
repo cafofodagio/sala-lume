@@ -71,6 +71,7 @@
   #lightbox img{max-width:100%;max-height:100%;border-radius:10px}
   #micBtn.rec{background:#7a2e22;border-color:#e07a6a;color:#fff}
   #notifBtn.on{background:#2e5a3c;border-color:#7fd6a4;color:#dff5e6}
+  #refreshBtn.busy{opacity:.6;pointer-events:none}
   .proj .badge{display:inline-block;background:#c0392b;color:#fff;border-radius:10px;padding:0 7px;font-size:12px;font-weight:700;margin-left:6px;vertical-align:middle}
   /* Pacote 3 */
   #pendBox{border-bottom:1px solid var(--line);padding:10px 12px;font-size:13px;display:none}
@@ -125,9 +126,10 @@
   <button id="menuBtn">☰</button>
   <div class="titleBox">
     <h1>Sala Lume</h1>
-    <div class="sub">Espaço de trabalho da equipe — Daniel · Thomas · Lume · v5.1</div>
+    <div class="sub">Espaço de trabalho da equipe — Daniel · Thomas · Lume · v5.2</div>
   </div>
   <div class="sp"></div>
+  <button id="refreshBtn" style="display:none" title="Atualizar mensagens agora">🔄<span class="blab"> Atualizar</span></button>
   <button id="searchBtn" style="display:none" title="Buscar">🔍<span class="blab"> Buscar</span></button>
   <button id="notifBtn" style="display:none" title="Ativar notificações">🔔<span class="blab"> Ativar notificações</span></button>
   <button id="logout" style="display:none">Sair</button>
@@ -191,6 +193,10 @@ let replyTo = null; // {id, author, body}
 let presenceData = [];
 let pendingSummary = null;
 let sinceShown = false;
+// v5.2 — atualização confiável (push chega, mas o tempo-real pode cair no celular)
+let refreshing = false;
+let reconnectTimer = null;
+let refreshListenersOn = false;
 
 const $ = id => document.getElementById(id);
 const esc = s => (s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -236,6 +242,7 @@ async function startApp(){
   $('app').classList.add('on');
   $('logout').style.display = '';
   $('searchBtn').style.display = '';
+  $('refreshBtn').style.display = '';
   await detectPacote3();
   await loadProjects();
   subscribe();
@@ -245,7 +252,50 @@ async function startApp(){
   loadPending();
   touchPresence();
   setInterval(touchPresence, 60000);
+  initAutoRefresh();
   initPush();
+}
+// v5.2: botão manual + atualização automática ao voltar para a sala.
+// Causa do bug: no celular, o sistema pode suspender a conexão de tempo-real
+// com a sala em segundo plano; o push (service worker) chega, mas a tela aberta
+// nunca recarregava. Agora: botão, retorno de foco/visibilidade, clique na
+// notificação (via service worker), reconexão do canal e conferência periódica.
+async function refreshAll(manual){
+  if(refreshing || !token) return;
+  refreshing = true;
+  const btn = $('refreshBtn');
+  if(manual && btn){ btn.classList.add('busy'); btn.innerHTML = '🔄<span class="blab"> Atualizando…</span>'; }
+  try{
+    if(!channel || channel.state === 'closed' || channel.state === 'errored') subscribe();
+    await loadMessages();
+    loadApprovalsBar();
+    await loadUnread();
+    loadPending();
+    touchPresence();
+    if(currentProject) markRead(currentProject);
+  }catch(e){ /* próxima tentativa (botão, foco ou conferência periódica) resolve */ }
+  finally{
+    refreshing = false;
+    if(btn){ btn.classList.remove('busy'); btn.innerHTML = '🔄<span class="blab"> Atualizar</span>'; }
+  }
+}
+function initAutoRefresh(){
+  if(refreshListenersOn) return;
+  refreshListenersOn = true;
+  const btn = $('refreshBtn');
+  if(btn) btn.onclick = () => refreshAll(true);
+  document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible') refreshAll(false); });
+  window.addEventListener('focus', () => refreshAll(false));
+  window.addEventListener('pageshow', () => refreshAll(false));
+  window.addEventListener('online', () => refreshAll(false));
+  if('serviceWorker' in navigator){
+    navigator.serviceWorker.addEventListener('message', e => {
+      if(e.data && e.data.type === 'sala-refresh') refreshAll(false);
+    });
+  }
+  // Conferência periódica leve enquanto a sala está visível (rede de segurança
+  // se o tempo-real cair sem avisar).
+  setInterval(() => { if(document.visibilityState === 'visible') refreshAll(false); }, 30000);
 }
 // Pacote 3 ativo? (SQL rodado) — sem ele, a sala segue na v4 + busca/resumo locais
 async function detectPacote3(){
@@ -360,7 +410,7 @@ function dedupe(list){
   return out;
 }
 async function loadMessages(){
-  const r = await rpc('api_list_messages', {p_token: token, p_project_id: currentProject, p_limit: 300});
+  const r = await rpc('api_list_messages', {p_token: token, p_project_id: currentProject, p_limit: 500});
   messages = r.ok ? dedupe(r.messages) : [];
   renderThread(); renderProjects();
 }
@@ -513,7 +563,15 @@ function subscribe(){
     .on('postgres_changes', {event:'*', schema:'public', table:'message_reactions'}, () => { if(pacote3) loadMessages(); })
     .on('postgres_changes', {event:'*', schema:'public', table:'message_claims'}, () => { if(pacote3){ loadMessages(); loadPending(); } })
     .on('postgres_changes', {event:'*', schema:'public', table:'presence'}, () => { if(pacote3) loadPending(); })
-    .subscribe();
+    .subscribe(status => {
+      // v5.2: ao (re)conectar, recarrega para cobrir o que chegou durante a queda;
+      // se o canal cair, tenta reconectar sozinho em poucos segundos.
+      if(status === 'SUBSCRIBED'){ loadMessages(); loadApprovalsBar(); loadUnread(); loadPending(); }
+      if(status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED'){
+        if(reconnectTimer) clearTimeout(reconnectTimer);
+        reconnectTimer = setTimeout(() => { if(token) subscribe(); }, 5000);
+      }
+    });
 }
 
 // Busca (Pacote 3): por palavra ou autor, em todos os espaços

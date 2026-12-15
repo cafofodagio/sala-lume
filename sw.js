@@ -26,7 +26,12 @@ self.addEventListener('notificationclick', (event) => {
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
       for (const c of clients) {
-        if ('focus' in c) return c.focus();
+        if ('focus' in c) {
+          // v5.2: além de focar, manda a sala recarregar — era aqui que a
+          // mensagem do push não aparecia na tela já aberta.
+          c.postMessage({ type: 'sala-refresh' });
+          return c.focus();
+        }
       }
       if (self.clients.openWindow) return self.clients.openWindow('./');
     })
