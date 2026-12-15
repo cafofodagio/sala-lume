@@ -55,6 +55,16 @@
   #composer input[type=checkbox]{width:auto}
   #fileName{font-size:13px;color:var(--amber2)}
   #menuBtn{display:none}
+  #apprBar{display:none;background:#3a2c14;border-bottom:1px solid var(--amber);padding:8px 14px;font-size:14px;gap:10px;flex-wrap:wrap;align-items:center}
+  #apprBar.on{display:flex}
+  #apprBar .t{font-weight:700;color:var(--amber2)}
+  #apprBar button{font-size:13px;padding:5px 10px}
+  .msg.flash{outline:2px solid var(--amber)}
+  .msg .file img{cursor:zoom-in}
+  #lightbox{display:none;position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:50;align-items:center;justify-content:center;padding:16px}
+  #lightbox.on{display:flex}
+  #lightbox img{max-width:100%;max-height:100%;border-radius:10px}
+  #micBtn.rec{background:#7a2e22;border-color:#e07a6a;color:#fff}
   @media (max-width:760px){
     #side{position:fixed;inset:0 auto 0 0;z-index:20;transform:translateX(-100%);transition:transform .2s;width:78vw;max-width:300px}
     #side.open{transform:none;box-shadow:0 0 40px rgba(0,0,0,.6)}
@@ -67,11 +77,13 @@
   <button id="menuBtn">☰</button>
   <div>
     <h1>Sala Lume</h1>
-    <div class="sub">Espaço de trabalho da equipe — Daniel · Thomas · Lume</div>
+    <div class="sub">Espaço de trabalho da equipe — Daniel · Thomas · Lume · v3</div>
   </div>
   <div class="sp"></div>
   <button id="logout" style="display:none">Sair</button>
 </header>
+<div id="apprBar"></div>
+<div id="lightbox"><img alt="foto ampliada"></div>
 
 <div id="login">
   <h2 id="loginTitle">Entrar</h2>
@@ -96,6 +108,7 @@
       </div>
       <div class="opts">
         <label><input type="checkbox" id="asApproval"> Pedir aprovação</label>
+        <button id="micBtn" title="Ditado por voz">🎤 Falar</button>
         <button id="attachBtn">Anexar arquivo</button>
         <span id="fileName"></span>
         <input type="file" id="fileInput" style="display:none">
@@ -151,6 +164,7 @@ async function startApp(){
   $('logout').style.display = '';
   await loadProjects();
   subscribe();
+  loadApprovalsBar();
 }
 async function loadProjects(){
   const r = await rpc('api_list_projects', {p_token: token});
@@ -195,7 +209,7 @@ function renderThread(){
     d.className = 'msg' + (m.author === 'daniel' ? ' me' : '');
     let fileHtml = '';
     if(m.file_url){
-      if(/\.(png|jpe?g|gif|webp)$/i.test(m.file_url)) fileHtml = `<div class="file"><img src="${esc(m.file_url)}" alt="${esc(m.file_name||'')}"></div>`;
+      if(/\.(png|jpe?g|gif|webp)$/i.test(m.file_url)) fileHtml = `<div class="file"><img src="${esc(m.file_url)}" alt="${esc(m.file_name||'')}" data-zoom="${esc(m.file_url)}"></div>`;
       else fileHtml = `<div class="file">📎 <a href="${esc(m.file_url)}" target="_blank" rel="noopener">${esc(m.file_name||'arquivo')}</a></div>`;
     }
     let appr = '';
@@ -212,11 +226,56 @@ function renderThread(){
   el.scrollTop = el.scrollHeight;
   el.querySelectorAll('[data-appr]').forEach(b => b.onclick = () => setApproval(b.dataset.appr, 'approved'));
   el.querySelectorAll('[data-rej]').forEach(b => b.onclick = () => setApproval(b.dataset.rej, 'rejected'));
+  el.querySelectorAll('[data-zoom]').forEach(img => img.onclick = () => { const lb = $('lightbox'); lb.querySelector('img').src = img.dataset.zoom; lb.classList.add('on'); });
+}
+$('lightbox').onclick = () => $('lightbox').classList.remove('on');
+
+// Barra fixa de aprovações pendentes (todos os projetos)
+async function loadApprovalsBar(){
+  try{
+    const {data, error} = await sb.from('messages').select('id,project_id,author,body,created_at').eq('kind','approval_request').eq('approval_status','pending').order('created_at',{ascending:true});
+    const bar = $('apprBar');
+    if(error || !data || !data.length){ bar.classList.remove('on'); bar.innerHTML=''; return; }
+    const projName = id => (projects.find(p => p.id === id) || {}).name || 'projeto';
+    bar.innerHTML = `<span class="t">⏳ ${data.length} aprovação(ões) pendente(s):</span>` + data.map(m =>
+      `<button data-goto="${m.project_id}|${m.id}">${esc(projName(m.project_id))} · ${NAMES[m.author]||m.author} · ${esc((m.body||'').slice(0,40))}…</button>`).join('');
+    bar.classList.add('on');
+    bar.querySelectorAll('[data-goto]').forEach(b => b.onclick = async () => {
+      const [pid, mid] = b.dataset.goto.split('|');
+      currentProject = pid; $('side').classList.remove('open');
+      renderProjects(); await loadMessages();
+      const cards = $('thread').querySelectorAll('.msg');
+      for(const c of cards){ if(c.innerHTML.includes(mid)){ c.scrollIntoView({behavior:'smooth', block:'center'}); c.classList.add('flash'); setTimeout(()=>c.classList.remove('flash'), 2500); break; } }
+    });
+  }catch(e){ /* barra é acessória; silêncio em erro */ }
 }
 async function setApproval(id, status){
   const r = await rpc('api_set_approval', {p_token: token, p_message_id: id, p_status: status});
-  if(r.ok) loadMessages(); else alert('Erro: ' + (r.error||''));
+  if(r.ok){ loadMessages(); loadApprovalsBar(); } else alert('Erro: ' + (r.error||''));
 }
+
+// Ditado por voz (pt-BR): fala vira texto na caixa; Daniel confere e envia
+(function(){
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const btn = $('micBtn');
+  if(!SR){ btn.style.display = 'none'; return; }
+  let rec = null, listening = false;
+  btn.onclick = () => {
+    if(listening){ rec.stop(); return; }
+    rec = new SR();
+    rec.lang = 'pt-BR'; rec.interimResults = true; rec.continuous = false;
+    const base = $('text').value ? $('text').value.replace(/\s+$/,'') + ' ' : '';
+    rec.onresult = e => {
+      let txt = '';
+      for(const res of e.results) txt += res[0].transcript;
+      $('text').value = base + txt;
+    };
+    rec.onend = () => { listening = false; btn.classList.remove('rec'); btn.textContent = '🎤 Falar'; $('text').focus(); };
+    rec.onerror = () => { listening = false; btn.classList.remove('rec'); btn.textContent = '🎤 Falar'; };
+    listening = true; btn.classList.add('rec'); btn.textContent = '⏺ Ouvindo… toque para parar';
+    rec.start();
+  };
+})();
 $('attachBtn').onclick = () => $('fileInput').click();
 $('fileInput').onchange = e => { pendingFile = e.target.files[0] || null; $('fileName').textContent = pendingFile ? pendingFile.name : ''; };
 let sending = false;
@@ -235,8 +294,12 @@ $('send').onclick = async () => {
       fileName = pendingFile.name;
     }
     const kind = $('asApproval').checked ? 'approval_request' : (pendingFile && !body ? 'file' : 'message');
+    if(kind === 'approval_request'){
+      // cancela automaticamente pedidos pendentes anteriores do mesmo autor neste projeto
+      try{ await rpc('api_supersede_approvals', {p_token: token, p_project_id: currentProject}); }catch(e){}
+    }
     const r = await rpc('api_post_message', {p_token: token, p_project_id: currentProject, p_body: body, p_kind: kind, p_file_url: fileUrl, p_file_name: fileName});
-    if(r.ok){ $('text').value=''; $('asApproval').checked=false; pendingFile=null; $('fileInput').value=''; $('fileName').textContent=''; loadMessages(); }
+    if(r.ok){ $('text').value=''; $('asApproval').checked=false; pendingFile=null; $('fileInput').value=''; $('fileName').textContent=''; loadMessages(); loadApprovalsBar(); }
     else alert('Erro ao enviar: ' + (r.error||''));
   }finally{ sending = false; $('send').disabled = false; }
 };
@@ -247,9 +310,9 @@ function subscribe(){
   channel = sb.channel('sala-lume')
     .on('postgres_changes', {event:'INSERT', schema:'public', table:'messages'}, payload => {
       if(payload.new.project_id === currentProject && !messages.some(m => m.id === payload.new.id)){ messages.push(payload.new); renderThread(); }
-      renderProjects();
+      renderProjects(); loadApprovalsBar();
     })
-    .on('postgres_changes', {event:'UPDATE', schema:'public', table:'messages'}, () => loadMessages())
+    .on('postgres_changes', {event:'UPDATE', schema:'public', table:'messages'}, () => { loadMessages(); loadApprovalsBar(); })
     .on('postgres_changes', {event:'INSERT', schema:'public', table:'projects'}, () => loadProjects())
     .subscribe();
 }
