@@ -213,21 +213,26 @@ async function setApproval(id, status){
 }
 $('attachBtn').onclick = () => $('fileInput').click();
 $('fileInput').onchange = e => { pendingFile = e.target.files[0] || null; $('fileName').textContent = pendingFile ? pendingFile.name : ''; };
+let sending = false;
 $('send').onclick = async () => {
+  if(sending) return;
   const body = $('text').value.trim();
   if(!body && !pendingFile) return;
-  let fileUrl = null, fileName = null;
-  if(pendingFile){
-    const path = `${currentProject}/${Date.now()}-${pendingFile.name.replace(/[^\w.\-]+/g,'_')}`;
-    const {error} = await sb.storage.from('arquivos').upload(path, pendingFile);
-    if(error){ alert('Erro no anexo: ' + error.message); return; }
-    fileUrl = sb.storage.from('arquivos').getPublicUrl(path).data.publicUrl;
-    fileName = pendingFile.name;
-  }
-  const kind = $('asApproval').checked ? 'approval_request' : (pendingFile && !body ? 'file' : 'message');
-  const r = await rpc('api_post_message', {p_token: token, p_project_id: currentProject, p_body: body, p_kind: kind, p_file_url: fileUrl, p_file_name: fileName});
-  if(r.ok){ $('text').value=''; $('asApproval').checked=false; pendingFile=null; $('fileInput').value=''; $('fileName').textContent=''; loadMessages(); }
-  else alert('Erro ao enviar: ' + (r.error||''));
+  sending = true; $('send').disabled = true;
+  try{
+    let fileUrl = null, fileName = null;
+    if(pendingFile){
+      const path = `${currentProject}/${Date.now()}-${pendingFile.name.replace(/[^\w.\-]+/g,'_')}`;
+      const {error} = await sb.storage.from('arquivos').upload(path, pendingFile);
+      if(error){ alert('Erro no anexo: ' + error.message); return; }
+      fileUrl = sb.storage.from('arquivos').getPublicUrl(path).data.publicUrl;
+      fileName = pendingFile.name;
+    }
+    const kind = $('asApproval').checked ? 'approval_request' : (pendingFile && !body ? 'file' : 'message');
+    const r = await rpc('api_post_message', {p_token: token, p_project_id: currentProject, p_body: body, p_kind: kind, p_file_url: fileUrl, p_file_name: fileName});
+    if(r.ok){ $('text').value=''; $('asApproval').checked=false; pendingFile=null; $('fileInput').value=''; $('fileName').textContent=''; loadMessages(); }
+    else alert('Erro ao enviar: ' + (r.error||''));
+  }finally{ sending = false; $('send').disabled = false; }
 };
 $('text').addEventListener('keydown', e => { if(e.key === 'Enter' && (e.ctrlKey || e.metaKey)) $('send').click(); });
 
@@ -235,7 +240,7 @@ function subscribe(){
   if(channel) sb.removeChannel(channel);
   channel = sb.channel('sala-lume')
     .on('postgres_changes', {event:'INSERT', schema:'public', table:'messages'}, payload => {
-      if(payload.new.project_id === currentProject){ messages.push(payload.new); renderThread(); }
+      if(payload.new.project_id === currentProject && !messages.some(m => m.id === payload.new.id)){ messages.push(payload.new); renderThread(); }
       renderProjects();
     })
     .on('postgres_changes', {event:'UPDATE', schema:'public', table:'messages'}, () => loadMessages())
