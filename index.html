@@ -14,9 +14,10 @@
   :root{--bg:#171310;--panel:#221c17;--panel2:#2b231c;--line:#3d322a;--text:#f3e9dc;--muted:#b8a58e;--amber:#f2b04e;--amber2:#ffd58a;--ok:#7fc97f;--bad:#e07a6a;--daniel:#f2b04e;--thomas:#7fb3d5;--lume:#c39bd3}
   *{box-sizing:border-box;margin:0;padding:0}
   body{font-family:system-ui,-apple-system,'Segoe UI',sans-serif;background:var(--bg);color:var(--text);height:100dvh;display:flex;flex-direction:column}
-  header{background:var(--panel);border-bottom:1px solid var(--line);padding:10px 14px;display:flex;align-items:center;gap:10px}
-  header h1{font-size:17px;font-weight:700}
-  header .sub{font-size:12px;color:var(--muted)}
+  header{background:var(--panel);border-bottom:1px solid var(--line);padding:10px 14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  header .titleBox{min-width:0}
+  header h1{font-size:17px;font-weight:700;white-space:nowrap}
+  header .sub{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   header .sp{flex:1}
   button{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:7px 12px;cursor:pointer;font-size:14px}
   button:hover{border-color:var(--amber)}
@@ -108,6 +109,11 @@
   #replyBar .q{flex:1;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   #replyBar button{padding:3px 9px;font-size:12px}
   @media (max-width:760px){
+    header{padding:8px 10px;gap:8px}
+    header h1{font-size:16px}
+    header .sub{font-size:11px;max-width:56vw}
+    header button{padding:6px 9px;font-size:13px}
+    header .blab{display:none}
     #side{position:fixed;inset:0 auto 0 0;z-index:20;transform:translateX(-100%);transition:transform .2s;width:78vw;max-width:300px}
     #side.open{transform:none;box-shadow:0 0 40px rgba(0,0,0,.6)}
     #menuBtn{display:block}
@@ -117,13 +123,13 @@
 <body>
 <header>
   <button id="menuBtn">☰</button>
-  <div>
+  <div class="titleBox">
     <h1>Sala Lume</h1>
     <div class="sub">Espaço de trabalho da equipe — Daniel · Thomas · Lume · v5</div>
   </div>
   <div class="sp"></div>
-  <button id="searchBtn" style="display:none">🔍 Buscar</button>
-  <button id="notifBtn" style="display:none">🔔 Ativar notificações</button>
+  <button id="searchBtn" style="display:none" title="Buscar">🔍<span class="blab"> Buscar</span></button>
+  <button id="notifBtn" style="display:none" title="Ativar notificações">🔔<span class="blab"> Ativar notificações</span></button>
   <button id="logout" style="display:none">Sair</button>
 </header>
 <div id="apprBar"></div>
