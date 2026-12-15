@@ -177,12 +177,18 @@ $('newProj').onclick = async () => {
   const r = await rpc('api_create_project', {p_token: token, p_name: name});
   if(r.ok){ currentProject = r.project_id; await loadProjects(); }
 };
+function dedupe(list){
+  const seen = new Set(); const out = [];
+  for(const m of (list || [])){ if(m && m.id && !seen.has(m.id)){ seen.add(m.id); out.push(m); } }
+  return out;
+}
 async function loadMessages(){
   const r = await rpc('api_list_messages', {p_token: token, p_project_id: currentProject, p_limit: 300});
-  messages = r.ok ? r.messages : [];
+  messages = r.ok ? dedupe(r.messages) : [];
   renderThread(); renderProjects();
 }
 function renderThread(){
+  messages = dedupe(messages);
   const el = $('thread'); el.innerHTML = '';
   for(const m of messages){
     const d = document.createElement('div');
