@@ -3,6 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#17130f">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <title>Sala Lume — espaço da equipe</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
@@ -65,6 +69,8 @@
   #lightbox.on{display:flex}
   #lightbox img{max-width:100%;max-height:100%;border-radius:10px}
   #micBtn.rec{background:#7a2e22;border-color:#e07a6a;color:#fff}
+  #notifBtn.on{background:#2e5a3c;border-color:#7fd6a4;color:#dff5e6}
+  .proj .badge{display:inline-block;background:#c0392b;color:#fff;border-radius:10px;padding:0 7px;font-size:12px;font-weight:700;margin-left:6px;vertical-align:middle}
   @media (max-width:760px){
     #side{position:fixed;inset:0 auto 0 0;z-index:20;transform:translateX(-100%);transition:transform .2s;width:78vw;max-width:300px}
     #side.open{transform:none;box-shadow:0 0 40px rgba(0,0,0,.6)}
@@ -77,9 +83,10 @@
   <button id="menuBtn">☰</button>
   <div>
     <h1>Sala Lume</h1>
-    <div class="sub">Espaço de trabalho da equipe — Daniel · Thomas · Lume · v3</div>
+    <div class="sub">Espaço de trabalho da equipe — Daniel · Thomas · Lume · v4</div>
   </div>
   <div class="sp"></div>
+  <button id="notifBtn" style="display:none">🔔 Ativar notificações</button>
   <button id="logout" style="display:none">Sair</button>
 </header>
 <div id="apprBar"></div>
@@ -165,6 +172,8 @@ async function startApp(){
   await loadProjects();
   subscribe();
   loadApprovalsBar();
+  loadUnread();
+  initPush();
 }
 async function loadProjects(){
   const r = await rpc('api_list_projects', {p_token: token});
@@ -174,14 +183,34 @@ async function loadProjects(){
   renderProjects();
   await loadMessages();
 }
+// Não lidas por espaço: última leitura guardada no aparelho
+function lastReadMap(){ try{ return JSON.parse(localStorage.getItem('sala-lume-lastread') || '{}'); }catch(e){ return {}; } }
+function markRead(pid){ const m = lastReadMap(); m[pid] = new Date().toISOString(); localStorage.setItem('sala-lume-lastread', JSON.stringify(m)); }
+let unreadCounts = {};
+async function loadUnread(){
+  try{
+    const lr = lastReadMap();
+    const {data, error} = await sb.from('messages').select('project_id,author,created_at').order('created_at', {ascending:false}).limit(500);
+    if(error || !data) return;
+    unreadCounts = {};
+    for(const m of data){
+      if(m.author === username) continue;
+      const since = lr[m.project_id];
+      if(!since || m.created_at > since) unreadCounts[m.project_id] = (unreadCounts[m.project_id] || 0) + 1;
+    }
+    if(currentProject) unreadCounts[currentProject] = 0;
+    renderProjects();
+  }catch(e){ /* acessório */ }
+}
 function renderProjects(){
   const el = $('projects'); el.innerHTML = '';
   for(const p of projects){
     const d = document.createElement('div');
     d.className = 'proj' + (p.id === currentProject ? ' active' : '');
     const pend = messages.filter(m => m.project_id === p.id && m.approval_status === 'pending').length;
-    d.innerHTML = `<span>${esc(p.name)}</span>` + (pend ? `<span class="badge">${pend} aprovação</span>` : '');
-    d.onclick = () => { currentProject = p.id; $('side').classList.remove('open'); renderProjects(); loadMessages(); };
+    const un = unreadCounts[p.id] || 0;
+    d.innerHTML = `<span>${esc(p.name)}</span>` + (un ? `<span class="badge">${un > 99 ? '99+' : un}</span>` : '') + (pend ? `<span class="badge">${pend} aprovação</span>` : '');
+    d.onclick = () => { currentProject = p.id; markRead(p.id); unreadCounts[p.id] = 0; $('side').classList.remove('open'); renderProjects(); loadMessages(); };
     el.appendChild(d);
   }
 }
@@ -309,12 +338,63 @@ function subscribe(){
   if(channel) sb.removeChannel(channel);
   channel = sb.channel('sala-lume')
     .on('postgres_changes', {event:'INSERT', schema:'public', table:'messages'}, payload => {
-      if(payload.new.project_id === currentProject && !messages.some(m => m.id === payload.new.id)){ messages.push(payload.new); renderThread(); }
-      renderProjects(); loadApprovalsBar();
+      if(payload.new.project_id === currentProject && !messages.some(m => m.id === payload.new.id)){ messages.push(payload.new); renderThread(); markRead(currentProject); }
+      renderProjects(); loadApprovalsBar(); loadUnread();
     })
     .on('postgres_changes', {event:'UPDATE', schema:'public', table:'messages'}, () => { loadMessages(); loadApprovalsBar(); })
     .on('postgres_changes', {event:'INSERT', schema:'public', table:'projects'}, () => loadProjects())
     .subscribe();
+}
+
+// Notificações push (Pacote 2): service worker + inscrição do aparelho
+const VAPID_PUBLIC_KEY = 'BP_8rYowibfOg5DsxJ1YQeQDANYpmTcMgm5pRJK5N7zyaONOeAbuy9mv_l2CNmAOEXbDt7i0YDUbi4GTfCVqD8Y';
+function urlBase64ToUint8Array(base64String){
+  const padding = '='.repeat((4 - base64String.length % 4) % 4);
+  const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+  const rawData = atob(base64);
+  const outputArray = new Uint8Array(rawData.length);
+  for(let i = 0; i < rawData.length; ++i) outputArray[i] = rawData.charCodeAt(i);
+  return outputArray;
+}
+function arrayBufferToBase64(buffer){
+  const bytes = new Uint8Array(buffer);
+  let binary = '';
+  for(let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+async function initPush(){
+  const btn = $('notifBtn');
+  if(!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return;
+  try{
+    const reg = await navigator.serviceWorker.register('sw.js');
+    btn.style.display = '';
+    const refresh = async () => {
+      const sub = await reg.pushManager.getSubscription();
+      if(sub && Notification.permission === 'granted'){ btn.textContent = '🔔 Notificações ON'; btn.classList.add('on'); }
+      else { btn.textContent = '🔔 Ativar notificações'; btn.classList.remove('on'); }
+    };
+    await refresh();
+    btn.onclick = async () => {
+      const sub = await reg.pushManager.getSubscription();
+      if(sub){
+        await rpc('api_delete_push_subscription', {p_token: token, p_endpoint: sub.endpoint}).catch(()=>{});
+        await sub.unsubscribe();
+        await refresh();
+        return;
+      }
+      const perm = await Notification.requestPermission();
+      if(perm !== 'granted'){ alert('Permissão de notificação negada. Você pode liberar nas configurações do navegador.'); return; }
+      const newSub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY) });
+      const r = await rpc('api_save_push_subscription', {
+        p_token: token,
+        p_endpoint: newSub.endpoint,
+        p_p256dh: arrayBufferToBase64(newSub.getKey('p256dh')),
+        p_auth: arrayBufferToBase64(newSub.getKey('auth'))
+      });
+      if(r.ok){ await refresh(); alert('Notificações ativadas neste aparelho. Você será avisado de mensagens novas e aprovações pendentes, mesmo com a sala fechada.'); }
+      else alert('Erro ao ativar: ' + (r.error || ''));
+    };
+  }catch(e){ /* push indisponível neste navegador */ }
 }
 
 if(token){ startApp(); }
