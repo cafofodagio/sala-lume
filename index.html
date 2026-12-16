@@ -97,6 +97,10 @@
   #decBar summary{cursor:pointer;color:var(--amber2);font-weight:700}
   #decBar .dec{padding:5px 0;border-top:1px dashed var(--line);cursor:pointer}
   #decBar .dec:hover{color:var(--amber2)}
+  /* v5.3: aviso de mensagem nova sem arrastar quem está lendo as antigas */
+  #newMsgBar{display:none;background:var(--panel);border-top:1px solid var(--line);padding:6px 10px;justify-content:center}
+  #newMsgBar.on{display:flex}
+  #newMsgBtn{background:var(--amber);color:#241a0d;border-color:var(--amber);font-weight:700;border-radius:20px;padding:6px 16px}
   .msg .quote{background:#171310;border-left:3px solid var(--amber);border-radius:6px;padding:6px 9px;margin-bottom:8px;font-size:13px;color:var(--muted);cursor:pointer;white-space:pre-wrap;word-break:break-word}
   .msg .quote b{color:var(--text)}
   .msg .decBadge{display:inline-block;background:#57431f;color:var(--amber2);border-radius:12px;padding:1px 8px;font-size:11px;font-weight:700;margin-left:6px}
@@ -126,7 +130,7 @@
   <button id="menuBtn">☰</button>
   <div class="titleBox">
     <h1>Sala Lume</h1>
-    <div class="sub">Espaço de trabalho da equipe — Daniel · Thomas · Lume · v5.2</div>
+    <div class="sub">Espaço de trabalho da equipe — Daniel · Thomas · Lume · v5.3</div>
   </div>
   <div class="sp"></div>
   <button id="refreshBtn" style="display:none" title="Atualizar mensagens agora">🔄<span class="blab"> Atualizar</span></button>
@@ -161,6 +165,7 @@
   <main id="main">
     <div id="decBar"></div>
     <div id="thread"></div>
+    <div id="newMsgBar"><button id="newMsgBtn">↓ mensagem nova</button></div>
     <div id="composer">
       <div id="replyBar"><span>↩ Citando:</span><span class="q" id="replyQuote"></span><button id="replyCancel">✕</button></div>
       <div class="row">
@@ -195,6 +200,39 @@ let pendingSummary = null;
 let sinceShown = false;
 // v5.2 — atualização confiável (push chega, mas o tempo-real pode cair no celular)
 let refreshing = false;
+// v5.3 — ler mensagens antigas sem ser arrastado para o fim a cada atualização.
+// A sala só desce sozinha se o Daniel já estiver no fim da conversa; lendo as
+// antigas, ele fica ancorado na mensagem que está lendo e mensagem nova vira
+// botão, para descer no ritmo dele.
+let stickToBottom = true;
+let forceBottomNext = true;
+let pendingNewCount = 0;
+let anchorMid = null, anchorOffset = 0;
+let pendingGotoId = null;
+function threadNearBottom(el){ return el.scrollHeight - el.scrollTop - el.clientHeight < 140; }
+function updateNewMsgBar(){
+  const bar = $('newMsgBar'); if(!bar) return;
+  if(pendingNewCount > 0 && !stickToBottom){
+    $('newMsgBtn').textContent = pendingNewCount > 1 ? `↓ ${pendingNewCount} mensagens novas` : '↓ mensagem nova';
+    bar.classList.add('on');
+  } else bar.classList.remove('on');
+}
+function captureAnchor(el){
+  const tr = el.getBoundingClientRect();
+  for(const k of el.querySelectorAll('.msg')){
+    const r = k.getBoundingClientRect();
+    if(r.bottom > tr.top){ anchorMid = k.dataset.mid; anchorOffset = r.top - tr.top; return; }
+  }
+  anchorMid = null;
+}
+function restoreAnchor(el){
+  if(!anchorMid) return false;
+  const k = el.querySelector(`[data-mid="${anchorMid}"]`); if(!k) return false;
+  const tr = el.getBoundingClientRect();
+  el.scrollTop += (k.getBoundingClientRect().top - tr.top) - anchorOffset;
+  return true;
+}
+function scrollThreadBottom(el){ el.scrollTop = el.scrollHeight; stickToBottom = true; pendingNewCount = 0; updateNewMsgBar(); }
 let reconnectTimer = null;
 let refreshListenersOn = false;
 
@@ -206,7 +244,7 @@ const ago = iso => { if(!iso) return ''; const s = Math.max(0,(Date.now()-new Da
 const projName = id => (projects.find(p => p.id === id) || {}).name || 'projeto';
 async function gotoMessage(pid, mid){
   currentProject = pid; markRead(pid); unreadCounts[pid] = 0; $('side').classList.remove('open');
-  renderProjects(); await loadMessages();
+  renderProjects(); pendingGotoId = mid; forceBottomNext = false; await loadMessages();
   const card = $('thread').querySelector(`[data-mid="${mid}"]`);
   if(card){ card.scrollIntoView({behavior:'smooth', block:'center'}); card.classList.add('flash'); setTimeout(()=>card.classList.remove('flash'), 2500); }
 }
@@ -356,7 +394,7 @@ function showSinceCard(){
     entries.map(([pid,n]) => `<button data-since="${pid}">${esc(projName(pid))} · ${n}</button>`).join('') +
     `<button data-since-close="1">Entendi</button>`;
   card.classList.add('on');
-  card.querySelectorAll('[data-since]').forEach(b => b.onclick = () => { currentProject = b.dataset.since; markRead(currentProject); unreadCounts[currentProject] = 0; renderProjects(); loadMessages(); card.classList.remove('on'); });
+  card.querySelectorAll('[data-since]').forEach(b => b.onclick = () => { currentProject = b.dataset.since; markRead(currentProject); unreadCounts[currentProject] = 0; forceBottomNext = true; renderProjects(); loadMessages(); card.classList.remove('on'); });
   card.querySelector('[data-since-close]').onclick = () => card.classList.remove('on');
 }
 async function loadProjects(){
@@ -394,7 +432,7 @@ function renderProjects(){
     const pend = messages.filter(m => m.project_id === p.id && m.approval_status === 'pending').length;
     const un = unreadCounts[p.id] || 0;
     d.innerHTML = `<span>${esc(p.name)}</span>` + (un ? `<span class="badge">${un > 99 ? '99+' : un}</span>` : '') + (pend ? `<span class="badge">${pend} aprovação</span>` : '');
-    d.onclick = () => { currentProject = p.id; markRead(p.id); unreadCounts[p.id] = 0; $('side').classList.remove('open'); renderProjects(); loadMessages(); };
+    d.onclick = () => { currentProject = p.id; markRead(p.id); unreadCounts[p.id] = 0; forceBottomNext = true; $('side').classList.remove('open'); renderProjects(); loadMessages(); };
     el.appendChild(d);
   }
 }
@@ -402,7 +440,7 @@ $('newProj').onclick = async () => {
   const name = prompt('Nome do novo projeto:');
   if(!name) return;
   const r = await rpc('api_create_project', {p_token: token, p_name: name});
-  if(r.ok){ currentProject = r.project_id; await loadProjects(); }
+  if(r.ok){ currentProject = r.project_id; forceBottomNext = true; await loadProjects(); }
 };
 function dedupe(list){
   const seen = new Set(); const out = [];
@@ -418,7 +456,9 @@ function renderDecisions(){
   const bar = $('decBar');
   const decs = messages.filter(m => m.is_decision);
   if(!decs.length){ bar.classList.remove('on'); bar.innerHTML = ''; return; }
-  bar.innerHTML = `<details><summary>📌 Decisões deste espaço (${decs.length})</summary>` +
+  // v5.3: redesenhar a barra não fecha as decisões que o Daniel abriu para ler
+  const wasOpen = !!(bar.querySelector('details') && bar.querySelector('details').open);
+  bar.innerHTML = `<details${wasOpen ? ' open' : ''}><summary>📌 Decisões deste espaço (${decs.length})</summary>` +
     decs.map(m => `<div class="dec" data-dec="${m.id}"><b>${NAMES[m.author]||m.author}</b> · ${fmtTime(m.created_at)} — ${esc((m.body||'').slice(0,120))}</div>`).join('') + `</details>`;
   bar.classList.add('on');
   bar.querySelectorAll('[data-dec]').forEach(d => d.onclick = () => gotoMessage(currentProject, d.dataset.dec));
@@ -426,7 +466,14 @@ function renderDecisions(){
 function renderThread(){
   messages = dedupe(messages);
   renderDecisions();
-  const el = $('thread'); el.innerHTML = '';
+  const el = $('thread');
+  // v5.3: antes de redesenhar, registra onde o Daniel está lendo. Se ele não
+  // estiver no fim, a âncora segura a posição; mensagem nova vira botão.
+  const prevIds = new Set([...el.querySelectorAll('.msg')].map(k => k.dataset.mid));
+  const wasAtBottom = forceBottomNext || !prevIds.size || threadNearBottom(el);
+  let usedAnchor = false;
+  if(!wasAtBottom && !pendingGotoId){ captureAnchor(el); usedAnchor = !!anchorMid; }
+  el.innerHTML = '';
   for(const m of messages){
     const d = document.createElement('div');
     d.className = 'msg' + (m.author === 'daniel' ? ' me' : '');
@@ -461,7 +508,26 @@ function renderThread(){
     d.innerHTML = `<div class="who ${m.author}">${NAMES[m.author]||m.author}<span class="when">${fmtTime(m.created_at)}</span>${m.is_decision ? '<span class="decBadge">📌 decisão</span>' : ''}</div>${quote}<div class="body">${esc(m.body)}</div>${fileHtml}${appr}${claimNote}${acts}`;
     el.appendChild(d);
   }
-  el.scrollTop = el.scrollHeight;
+  // v5.3: decide a rolagem — destino clicado fica; no fim, acompanha; lendo
+  // as antigas, fica ancorado e o que chegou de novo vira botão.
+  const newCount = prevIds.size ? messages.filter(m => !prevIds.has(m.id)).length : 0;
+  if(pendingGotoId){
+    const card = el.querySelector(`[data-mid="${pendingGotoId}"]`); pendingGotoId = null;
+    if(card) card.scrollIntoView({block:'center'});
+    stickToBottom = threadNearBottom(el); pendingNewCount = 0;
+  } else if(wasAtBottom){
+    scrollThreadBottom(el);
+  } else {
+    if(usedAnchor) restoreAnchor(el);
+    if(newCount > 0) pendingNewCount += newCount;
+    stickToBottom = false;
+  }
+  forceBottomNext = false;
+  updateNewMsgBar();
+  if(usedAnchor){
+    requestAnimationFrame(() => { if(!stickToBottom) restoreAnchor(el); });
+    el.querySelectorAll('img[data-zoom]').forEach(img => img.addEventListener('load', () => { if(!stickToBottom) restoreAnchor(el); }));
+  }
   el.querySelectorAll('[data-appr]').forEach(b => b.onclick = () => setApproval(b.dataset.appr, 'approved'));
   el.querySelectorAll('[data-rej]').forEach(b => b.onclick = () => setApproval(b.dataset.rej, 'rejected'));
   el.querySelectorAll('[data-zoom]').forEach(img => img.onclick = () => { const lb = $('lightbox'); lb.querySelector('img').src = img.dataset.zoom; lb.classList.add('on'); });
@@ -472,6 +538,17 @@ function renderThread(){
   el.querySelectorAll('[data-dec-toggle]').forEach(b => b.onclick = async () => { const m = messages.find(x => x.id === b.dataset.decToggle); await rpc('api_set_decision', {p_token: token, p_message_id: b.dataset.decToggle, p_is_decision: !(m && m.is_decision)}); loadMessages(); loadPending(); });
   el.querySelectorAll('[data-cite]').forEach(b => b.onclick = () => { const m = messages.find(x => x.id === b.dataset.cite); if(!m) return; replyTo = {id: m.id, author: m.author, body: m.body || ''}; $('replyQuote').textContent = `${NAMES[m.author]||m.author}: ${(m.body||'').slice(0,120)}`; $('replyBar').classList.add('on'); $('text').focus(); });
 }
+// v5.3: rolagem manual atualiza o "estou no fim"; o botão desce no ritmo dele
+$('thread').addEventListener('scroll', () => {
+  stickToBottom = threadNearBottom($('thread'));
+  if(stickToBottom) pendingNewCount = 0;
+  updateNewMsgBar();
+}, {passive:true});
+$('newMsgBtn').onclick = () => {
+  const el = $('thread');
+  el.scrollTo({top: el.scrollHeight, behavior:'smooth'});
+  pendingNewCount = 0; updateNewMsgBar();
+};
 $('replyCancel').onclick = () => { replyTo = null; $('replyBar').classList.remove('on'); };
 $('lightbox').onclick = () => $('lightbox').classList.remove('on');
 
@@ -545,7 +622,7 @@ $('send').onclick = async () => {
     const args = {p_token: token, p_project_id: currentProject, p_body: finalBody, p_kind: kind, p_file_url: fileUrl, p_file_name: fileName};
     if(replyTo && pacote3) args.p_reply_to_id = replyTo.id;
     const r = await rpc('api_post_message', args);
-    if(r.ok){ $('text').value=''; $('asApproval').checked=false; pendingFile=null; $('fileInput').value=''; $('fileName').textContent=''; replyTo=null; $('replyBar').classList.remove('on'); loadMessages(); loadApprovalsBar(); loadPending(); }
+    if(r.ok){ $('text').value=''; $('asApproval').checked=false; pendingFile=null; $('fileInput').value=''; $('fileName').textContent=''; replyTo=null; $('replyBar').classList.remove('on'); forceBottomNext = true; loadMessages(); loadApprovalsBar(); loadPending(); }
     else alert('Erro ao enviar: ' + (r.error||''));
   }finally{ sending = false; $('send').disabled = false; }
 };
