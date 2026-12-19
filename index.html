@@ -113,6 +113,47 @@
   #replyBar.on{display:flex}
   #replyBar .q{flex:1;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   #replyBar button{padding:3px 9px;font-size:12px}
+  /* v5.4 — Painel de métricas do Lume Revela + Caixa de decisões */
+  #decBtn .badge{display:inline-block;background:#c0392b;color:#fff;border-radius:10px;padding:0 7px;font-size:12px;font-weight:700;margin-left:5px;vertical-align:middle}
+  .viewBtn.on{border-color:var(--amber);color:var(--amber2)}
+  #metricasView,#decisoesView{display:none;flex:1;overflow-y:auto;padding:16px;flex-direction:column;gap:14px}
+  #metricasView.on,#decisoesView.on{display:flex}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px;max-width:860px;width:100%}
+  .card h3{font-size:16px;margin-bottom:6px}
+  .card h4{font-size:14px;margin:12px 0 6px;color:var(--amber2)}
+  .card p{font-size:14px;line-height:1.5;color:var(--text)}
+  .card .muted{color:var(--muted);font-size:13px}
+  .regua{position:relative;height:14px;background:#171310;border:1px solid var(--line);border-radius:8px;margin:14px 0 4px}
+  .regua .fill{position:absolute;left:0;top:0;bottom:0;background:var(--amber);border-radius:8px;max-width:100%}
+  .regua .mark{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--text)}
+  .regua .mark span{position:absolute;top:-18px;left:50%;transform:translateX(-50%);font-size:11px;color:var(--muted);white-space:nowrap}
+  .estado{font-weight:700;font-size:15px;margin-top:8px}
+  .estado.ok{color:var(--ok)}.estado.mid{color:var(--amber2)}.estado.bad{color:var(--bad)}.estado.inc{color:var(--muted)}
+  table.cmp{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}
+  table.cmp th,table.cmp td{border-bottom:1px solid var(--line);padding:6px 6px;text-align:right;white-space:nowrap}
+  table.cmp th:first-child,table.cmp td:first-child{text-align:left;white-space:normal}
+  table.cmp th{color:var(--muted);font-weight:600}
+  table.cmp td.best{color:var(--ok);font-weight:700}
+  .tblWrap{overflow-x:auto}
+  .pend{color:var(--muted);font-style:italic}
+  .redeLine{padding:7px 0;border-top:1px dashed var(--line);font-size:14px;line-height:1.5}
+  .redeLine:first-of-type{border-top:none}
+  .redeLine b{text-transform:capitalize}
+  .redeLine a{color:var(--amber2)}
+  .prog{height:10px;background:#171310;border:1px solid var(--line);border-radius:6px;margin:8px 0 4px;position:relative}
+  .prog .fill{position:absolute;left:0;top:0;bottom:0;background:var(--ok);border-radius:6px;max-width:100%}
+  .formGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+  .formGrid label{font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:3px}
+  .formGrid .full{grid-column:1/-1}
+  .decCard{background:var(--panel);border:1px solid var(--amber);border-radius:14px;padding:14px 16px;max-width:860px;width:100%}
+  .decCard .meta{font-size:12px;color:var(--muted);margin-bottom:6px}
+  .decCard .body{white-space:pre-wrap;word-break:break-word;font-size:15px;line-height:1.5}
+  .decCard .acts{margin-top:10px;display:flex;gap:8px;flex-wrap:wrap}
+  .histLine{padding:8px 0;border-top:1px dashed var(--line);font-size:14px;line-height:1.5}
+  .histLine:first-of-type{border-top:none}
+  .chip{display:inline-block;border-radius:12px;padding:1px 9px;font-size:12px;font-weight:700}
+  .chip.approved{background:#2e4a2e;color:#bfe3bf}.chip.rejected{background:#4a2e2a;color:#f0c0b5}
+  .emptyBox{text-align:center;color:var(--muted);font-size:15px;padding:22px 10px}
   @media (max-width:760px){
     header{padding:8px 10px;gap:8px}
     header h1{font-size:16px}
@@ -130,9 +171,11 @@
   <button id="menuBtn">☰</button>
   <div class="titleBox">
     <h1>Sala Lume</h1>
-    <div class="sub">Espaço de trabalho da equipe — Daniel · Thomas · Lume · v5.3</div>
+    <div class="sub">Espaço de trabalho da equipe — Daniel · Thomas · Lume · v5.4</div>
   </div>
   <div class="sp"></div>
+  <button id="decBtn" class="viewBtn" style="display:none" title="Caixa de decisões: o que espera o seu sim">🗳️<span class="blab"> Decisões</span><span class="badge" id="decBadge" style="display:none">0</span></button>
+  <button id="metBtn" class="viewBtn" style="display:none" title="Painel de métricas do Lume Revela">📊<span class="blab"> Métricas</span></button>
   <button id="refreshBtn" style="display:none" title="Atualizar mensagens agora">🔄<span class="blab"> Atualizar</span></button>
   <button id="searchBtn" style="display:none" title="Buscar">🔍<span class="blab"> Buscar</span></button>
   <button id="notifBtn" style="display:none" title="Ativar notificações">🔔<span class="blab"> Ativar notificações</span></button>
@@ -164,6 +207,8 @@
   </aside>
   <main id="main">
     <div id="decBar"></div>
+    <div id="metricasView"></div>
+    <div id="decisoesView"></div>
     <div id="thread"></div>
     <div id="newMsgBar"><button id="newMsgBtn">↓ mensagem nova</button></div>
     <div id="composer">
@@ -243,6 +288,7 @@ const NAMES = {daniel:'Daniel', thomas:'Thomas', lume:'Lume'};
 const ago = iso => { if(!iso) return ''; const s = Math.max(0,(Date.now()-new Date(iso).getTime())/1000); if(s < 90) return 'agora'; if(s < 3600) return 'há ' + Math.round(s/60) + ' min'; if(s < 86400) return 'há ' + Math.round(s/3600) + ' h'; return 'há ' + Math.round(s/86400) + ' d'; };
 const projName = id => (projects.find(p => p.id === id) || {}).name || 'projeto';
 async function gotoMessage(pid, mid){
+  if(typeof showView === 'function' && currentView !== 'chat') showView('chat');
   currentProject = pid; markRead(pid); unreadCounts[pid] = 0; $('side').classList.remove('open');
   renderProjects(); pendingGotoId = mid; forceBottomNext = false; await loadMessages();
   const card = $('thread').querySelector(`[data-mid="${mid}"]`);
@@ -281,10 +327,14 @@ async function startApp(){
   $('logout').style.display = '';
   $('searchBtn').style.display = '';
   $('refreshBtn').style.display = '';
+  $('decBtn').style.display = '';
+  $('metBtn').style.display = '';
   await detectPacote3();
   await loadProjects();
   subscribe();
   loadApprovalsBar();
+  loadDecisionsBadge();
+  loadMetricas().then(() => subscribeMetricas());
   await loadUnread();
   showSinceCard();
   loadPending();
@@ -307,6 +357,9 @@ async function refreshAll(manual){
     if(!channel || channel.state === 'closed' || channel.state === 'errored') subscribe();
     await loadMessages();
     loadApprovalsBar();
+    loadDecisionsBadge();
+    if(currentView === 'metricas') loadMetricas();
+    if(currentView === 'decisoes') loadDecisoes();
     await loadUnread();
     loadPending();
     touchPresence();
@@ -633,9 +686,11 @@ function subscribe(){
   channel = sb.channel('sala-lume')
     .on('postgres_changes', {event:'INSERT', schema:'public', table:'messages'}, payload => {
       if(payload.new.project_id === currentProject && !messages.some(m => m.id === payload.new.id)){ loadMessages(); markRead(currentProject); }
-      renderProjects(); loadApprovalsBar(); loadUnread(); loadPending();
+      renderProjects(); loadApprovalsBar(); loadDecisionsBadge(); loadUnread(); loadPending();
+      if(currentView === 'decisoes') loadDecisoes();
+      if(currentView === 'metricas' && metricasMode === 'msgs') loadMetricas();
     })
-    .on('postgres_changes', {event:'UPDATE', schema:'public', table:'messages'}, () => { loadMessages(); loadApprovalsBar(); loadPending(); })
+    .on('postgres_changes', {event:'UPDATE', schema:'public', table:'messages'}, () => { loadMessages(); loadApprovalsBar(); loadDecisionsBadge(); loadPending(); if(currentView === 'decisoes') loadDecisoes(); })
     .on('postgres_changes', {event:'INSERT', schema:'public', table:'projects'}, () => loadProjects())
     .on('postgres_changes', {event:'*', schema:'public', table:'message_reactions'}, () => { if(pacote3) loadMessages(); })
     .on('postgres_changes', {event:'*', schema:'public', table:'message_claims'}, () => { if(pacote3){ loadMessages(); loadPending(); } })
@@ -725,6 +780,344 @@ async function initPush(){
       else alert('Erro ao ativar: ' + (r.error || ''));
     };
   }catch(e){ /* push indisponível neste navegador */ }
+}
+
+// ===== v5.4 — Painel de métricas do Lume Revela + Caixa de decisões =====
+// Métricas: fonte preferida é a tabela metricas_lume_revela (RPC api_list_metricas,
+// Pacote 4). Sem a migração, o painel lê registros estruturados (📊 + JSON)
+// postados no projeto "Métricas — Lume Revela" — mesmo dado, mesmo cálculo.
+// Decisões: lê os approval_requests de todos os projetos e usa o fluxo de
+// aprovação existente (api_set_approval). Só o Daniel aprova, como sempre.
+let currentView = 'chat';
+let metricasMode = null; // 'rpc' | 'msgs'
+let metricasData = {pecas: [], metricas: []};
+let metricasLoaded = false;
+const METRICAS_PROJECT_NAME = 'Métricas — Lume Revela';
+const REDES = ['instagram','facebook','threads','tiktok','youtube','geral'];
+const REDE_LABEL = {instagram:'Instagram', facebook:'Facebook', threads:'Threads', tiktok:'TikTok', youtube:'YouTube', geral:'Geral'};
+const PECAS_FALLBACK = [
+  {slug:'base-30d', titulo:'Linha de base — insights de 30 dias até 16/12', formato:'base', publicada_em:'2026-12-16T12:00:00-03:00', links:{}, ordem:0},
+  {slug:'ep2-morte', titulo:'Três Olhares ep. 2 — morte', formato:'vídeo', publicada_em:'2026-12-16T18:00:00-03:00', links:{instagram:'https://www.instagram.com/reel/DhBjYD7MX4H/'}, ordem:1},
+  {slug:'transicao-planetaria', titulo:'Transição planetária', formato:'vídeo', publicada_em:null, links:{instagram:'https://www.instagram.com/reel/Dg6Frh0p2Ey/'}, ordem:2},
+  {slug:'lua', titulo:'Carrossel da Lua — fato × teoria', formato:'carrossel', publicada_em:'2026-12-18T19:00:00-03:00', links:{instagram:'https://www.instagram.com/p/DhGxkH0jpAF/', facebook:'https://facebook.com/61597241770093/posts/pfbid02f7koLskBFGNWBNocEz2qcpGUEQoM67m49V7zoSBLx86ytxAiCFdnU8Bz7JzvqhoLl/', threads:'https://www.threads.com/@lumerevela/post/DhGyvOWDu9V'}, ordem:3},
+  {slug:'ep3-tempo', titulo:'Três Olhares ep. 3 — tempo', formato:'vídeo', publicada_em:'2026-12-19T18:00:00-03:00', links:{}, ordem:4},
+  {slug:'kardecismo', titulo:'Kardecismo — saudade e acolhimento', formato:'vídeo', publicada_em:'2026-12-20T20:00:00-03:00', links:{}, ordem:5},
+  {slug:'canal', titulo:'Canal (sinais gerais por rede)', formato:'canal', publicada_em:null, links:{}, ordem:6}
+];
+const PLACAR = {base: 0.77, meta: 2.0, minViewers: 300};
+const TREGUA = {inicio: '2026-12-17T00:00:00-03:00', dias: 30};
+
+function showView(v){
+  currentView = v;
+  const chat = v === 'chat';
+  $('thread').style.display = chat ? '' : 'none';
+  $('composer').style.display = chat ? '' : 'none';
+  $('decBar').style.display = chat ? '' : 'none';
+  if(!chat) $('newMsgBar').classList.remove('on');
+  $('metricasView').classList.toggle('on', v === 'metricas');
+  $('decisoesView').classList.toggle('on', v === 'decisoes');
+  $('metBtn').classList.toggle('on', v === 'metricas');
+  $('decBtn').classList.toggle('on', v === 'decisoes');
+  if(v === 'metricas') loadMetricas();
+  if(v === 'decisoes') loadDecisoes();
+  if(chat) updateNewMsgBar();
+}
+$('metBtn').onclick = () => showView(currentView === 'metricas' ? 'chat' : 'metricas');
+$('decBtn').onclick = () => showView(currentView === 'decisoes' ? 'chat' : 'decisoes');
+
+function num(v){ return (v === null || v === undefined || v === '') ? null : Number(v); }
+function fmtNum(v){ return v === null || v === undefined ? '<span class="pend">pendente</span>' : Number(v).toLocaleString('pt-BR'); }
+function taxaDe(rec){
+  if(!rec || num(rec.viewers) === null || num(rec.visitas_perfil) === null || !Number(rec.viewers)) return null;
+  return Number(rec.visitas_perfil) / Number(rec.viewers) * 100;
+}
+function fmtTaxa(t){ return t === null ? '<span class="pend">—</span>' : t.toFixed(2).replace('.', ','); }
+function idadeNaLeitura(peca, rec){
+  if(!peca || !peca.publicada_em || !rec) return '—';
+  const h = (new Date(rec.lido_em) - new Date(peca.publicada_em)) / 3600000;
+  if(h < 0) return 'antes da estreia';
+  if(h < 1) return 'menos de 1h';
+  return Math.round(h) + 'h';
+}
+function latestMap(metricas){
+  const map = {};
+  for(const m of metricas){
+    const k = m.peca + '|' + m.rede;
+    const t = new Date(m.lido_em || m.created_at || 0).getTime();
+    if(!map[k] || t >= map[k]._t){ m._t = t; map[k] = m; }
+  }
+  return map;
+}
+function placarLua(rec){
+  const viewers = rec ? num(rec.viewers) : null;
+  const taxa = taxaDe(rec);
+  if(!rec || viewers === null || taxa === null)
+    return {classe:'inc', texto:'Aguardando leitura de viewers e visitas ao perfil no Instagram para aplicar a régua.', taxa, viewers};
+  if(viewers < PLACAR.minViewers)
+    return {classe:'inc', texto:`Inconclusivo por amostra: ${viewers} de ${PLACAR.minViewers} viewers mínimos. Não é fracasso — é amostra pequena.`, taxa, viewers};
+  if(taxa >= PLACAR.meta)
+    return {classe:'ok', texto:`Sucesso pela régua pré-registrada: ${fmtTaxa(taxa)} visitas/100 viewers com amostra suficiente.`, taxa, viewers};
+  if(taxa >= PLACAR.base)
+    return {classe:'mid', texto:`Acima da base (${fmtTaxa(PLACAR.base)}) e abaixo da meta (${fmtTaxa(PLACAR.meta)}): a vitrine melhorou sem provar o formato; o próximo carrossel decide.`, taxa, viewers};
+  return {classe:'bad', texto:`Abaixo da base (${fmtTaxa(PLACAR.base)}) com amostra suficiente: o problema não é alcance, é promessa — volta para a bio e para o card 1.`, taxa, viewers};
+}
+function treguaInfo(){
+  const ini = new Date(TREGUA.inicio).getTime();
+  const dia = Math.floor((Date.now() - ini) / 86400000) + 1;
+  const fim = new Date(ini + TREGUA.dias * 86400000);
+  return {dia: Math.max(1, Math.min(dia, TREGUA.dias)), dias: TREGUA.dias, fim};
+}
+function parseMetricaMsg(body){
+  if(!body) return null;
+  const i = body.indexOf('{');
+  if(i < 0) return null;
+  try{
+    const o = JSON.parse(body.slice(i));
+    if(!o || !o.peca || !o.rede) return null;
+    return o;
+  }catch(e){ return null; }
+}
+async function loadMetricas(){
+  const view = $('metricasView');
+  if(!metricasLoaded) view.innerHTML = '<div class="card"><p class="muted">Carregando métricas…</p></div>';
+  try{
+    let ok = false;
+    try{
+      const r = await rpc('api_list_metricas', {p_token: token});
+      if(r && r.ok){ metricasMode = 'rpc'; metricasData = {pecas: r.pecas || [], metricas: r.metricas || []}; ok = true; }
+    }catch(e){ /* migração do Pacote 4 ainda não aplicada: usa registros da sala */ }
+    if(!ok){
+      metricasMode = 'msgs';
+      const proj = projects.find(p => p.name === METRICAS_PROJECT_NAME);
+      let recs = [];
+      if(proj){
+        const r = await rpc('api_list_messages', {p_token: token, p_project_id: proj.id, p_limit: 500});
+        if(r && r.ok) recs = (r.messages || []).map(m => { const o = parseMetricaMsg(m.body); if(o && !o.lido_em) o.lido_em = m.created_at; if(o) o.created_at = m.created_at; return o; }).filter(Boolean);
+      }
+      metricasData = {pecas: PECAS_FALLBACK, metricas: recs};
+    }
+    metricasLoaded = true;
+    renderMetricas();
+  }catch(e){
+    view.innerHTML = `<div class="card"><p>Não consegui carregar as métricas agora (${esc(e.message||'erro')}). Tente Atualizar.</p></div>`;
+  }
+}
+function renderMetricas(){
+  const view = $('metricasView');
+  const pecas = (metricasData.pecas && metricasData.pecas.length ? metricasData.pecas : PECAS_FALLBACK)
+    .slice().sort((a,b) => (a.ordem||0) - (b.ordem||0));
+  const latest = latestMap(metricasData.metricas || []);
+  const pecaBy = {}; pecas.forEach(p => pecaBy[p.slug] = p);
+  const luaRec = latest['lua|instagram'];
+  const pl = placarLua(luaRec);
+  const taxaPct = pl.taxa === null ? 0 : Math.min(100, pl.taxa / 2.5 * 100);
+  const basePct = PLACAR.base / 2.5 * 100, metaPct = PLACAR.meta / 2.5 * 100;
+  const tr = treguaInfo();
+  // Comparação Lua × Ep.3 × Kardecismo (leitura de segunda 21/12)
+  const compSlugs = ['lua','ep3-tempo','kardecismo'];
+  let bestKey = null, bestTaxa = -1;
+  const compRows = [];
+  for(const slug of compSlugs){
+    const p = pecaBy[slug]; if(!p) continue;
+    const redes = REDES.filter(r => latest[slug+'|'+r] || (p.links && p.links[r]));
+    if(!redes.length){ compRows.push({p, rede:null, rec:null}); continue; }
+    for(const rede of redes){
+      const rec = latest[slug+'|'+rede] || null;
+      const t = taxaDe(rec);
+      if(t !== null && num(rec.viewers) >= PLACAR.minViewers && t > bestTaxa){ bestTaxa = t; bestKey = slug+'|'+rede; }
+      compRows.push({p, rede, rec, t});
+    }
+  }
+  const compHtml = compRows.map(({p, rede, rec, t}) => {
+    if(!rede) return `<tr><td>${esc(p.titulo)}</td><td colspan="6"><span class="pend">sem leitura ainda</span></td></tr>`;
+    const salvComp = (rec && num(rec.viewers) && (num(rec.salvamentos) !== null || num(rec.compartilhamentos) !== null))
+      ? ((num(rec.salvamentos)||0) + (num(rec.compartilhamentos)||0)) / Number(rec.viewers) * 100 : null;
+    const best = (p.slug+'|'+rede) === bestKey;
+    return `<tr><td>${esc(p.titulo)} · ${REDE_LABEL[rede]}</td><td>${fmtNum(rec && rec.viewers)}</td><td>${fmtNum(rec && rec.visitas_perfil)}</td><td class="${best ? 'best' : ''}">${fmtTaxa(t)}</td><td>${fmtTaxa(salvComp)}</td><td>${fmtNum(rec && rec.seguidores_novos)}</td><td>${rec ? idadeNaLeitura(p, rec) : '—'}</td></tr>`;
+  }).join('');
+  const recHtml = bestKey
+    ? `<p style="margin-top:8px">Candidata à terceira vaga de fixado pela régua (maior visitas/100 com ≥${PLACAR.minViewers} viewers): <b>${esc(pecaBy[bestKey.split('|')[0]].titulo)} · ${REDE_LABEL[bestKey.split('|')[1]]}</b>. A decisão é da leitura de segunda à noite — fixar é toque manual do Daniel no app.</p>`
+    : `<p class="muted" style="margin-top:8px">Ainda sem candidata à terceira vaga pela régua: falta leitura com ≥${PLACAR.minViewers} viewers. Empate ou amostra pequena → decide salvamentos + compartilhamentos por 100.</p>`;
+  // Cartões por peça
+  const pecasHtml = pecas.filter(p => p.slug !== 'base-30d').map(p => {
+    const redes = REDES.filter(r => latest[p.slug+'|'+r] || (p.links && p.links[r]));
+    const estreia = p.publicada_em ? fmtTime(p.publicada_em) : 'sem data registrada';
+    const lines = redes.length ? redes.map(rede => {
+      const rec = latest[p.slug+'|'+rede];
+      const link = p.links && p.links[rede] ? ` · <a href="${esc(p.links[rede])}" target="_blank" rel="noopener">abrir</a>` : '';
+      if(!rec) return `<div class="redeLine"><b>${REDE_LABEL[rede]}</b>${link} — <span class="pend">leitura pendente</span></div>`;
+      const t = taxaDe(rec);
+      const partes = [`viewers ${fmtNum(rec.viewers)}`, `visitas ${fmtNum(rec.visitas_perfil)}`, `taxa ${fmtTaxa(t)}/100`];
+      if(num(rec.curtidas) !== null) partes.push(`curtidas ${fmtNum(rec.curtidas)}`);
+      if(num(rec.comentarios) !== null) partes.push(`comentários ${fmtNum(rec.comentarios)}`);
+      if(num(rec.salvamentos) !== null) partes.push(`salvamentos ${fmtNum(rec.salvamentos)}`);
+      if(num(rec.compartilhamentos) !== null) partes.push(`compartilhamentos ${fmtNum(rec.compartilhamentos)}`);
+      if(num(rec.seguidores_novos) !== null) partes.push(`seguidores novos ${fmtNum(rec.seguidores_novos)}`);
+      if(num(rec.inscritos_total) !== null) partes.push(`inscritos ${fmtNum(rec.inscritos_total)}`);
+      return `<div class="redeLine"><b>${REDE_LABEL[rede]}</b>${link} — ${partes.join(' · ')}<br><span class="muted">lido em ${fmtTime(rec.lido_em)} por ${NAMES[rec.fonte]||rec.fonte||'—'}${rec.nota ? ' · ' + esc(rec.nota) : ''}</span></div>`;
+    }).join('') : '<div class="redeLine"><span class="pend">sem links nem leituras ainda</span></div>';
+    return `<div class="card"><h3>${esc(p.titulo)}</h3><p class="muted">${esc(p.formato||'')} · ${estreia}</p>${lines}</div>`;
+  }).join('');
+  const fonteTxt = metricasMode === 'rpc'
+    ? 'Fonte: tabela de métricas (Pacote 4). Thomas e Lume registram leituras pela API (api_post_metrica) ou pelo formulário abaixo.'
+    : 'Fonte: registros estruturados no projeto "Métricas — Lume Revela" (a migração do Pacote 4 ainda não foi aplicada; quando for, o painel passa a ler da tabela automaticamente).';
+  view.innerHTML = `
+    <div class="card">
+      <h3>🌙 Placar da Lua — a régua escrita antes do número</h3>
+      <p>Métrica principal: <b>visitas ao perfil por 100 viewers</b> no Instagram. Base <b>0,77</b> (3 visitas em 389 viewers, 30 dias até 16/12) · sucesso <b>≥ 2,0</b> com <b>≥ 300 viewers</b> · abaixo de 300, <b>inconclusivo</b>.</p>
+      <div class="regua"><div class="fill" style="width:${taxaPct}%"></div><div class="mark" style="left:${basePct}%"><span>base 0,77</span></div><div class="mark" style="left:${metaPct}%"><span>meta 2,0</span></div></div>
+      <p class="muted">Leitura atual (Instagram): viewers ${fmtNum(luaRec && luaRec.viewers)} · visitas ${fmtNum(luaRec && luaRec.visitas_perfil)} · taxa ${fmtTaxa(pl.taxa)}/100${luaRec ? ' · lido em ' + fmtTime(luaRec.lido_em) + ' por ' + (NAMES[luaRec.fonte]||luaRec.fonte||'—') : ''}</p>
+      <p class="estado ${pl.classe}">${pl.texto}</p>
+    </div>
+    <div class="card">
+      <h3>⚖️ Comparação — Lua × Ep. 3 × Kardecismo</h3>
+      <p class="muted">Leitura comparada de segunda (21/12) à noite decide a terceira vaga de fixado. Comparação por taxas/100 viewers, com a idade de cada peça na leitura (janelas diferentes: ~72h / ~48h / ~24h).</p>
+      <div class="tblWrap"><table class="cmp"><thead><tr><th>Peça · rede</th><th>Viewers</th><th>Visitas</th><th>Visitas/100</th><th>Salv+Comp/100</th><th>Seg. novos</th><th>Idade na leitura</th></tr></thead><tbody>${compHtml}</tbody></table></div>
+      ${recHtml}
+    </div>
+    <div class="card">
+      <h3>🕊️ Trégua da paridade — 30 dias, 5 redes</h3>
+      <p>Dia <b>${tr.dia} de ${tr.dias}</b> (desde 17/12/2026). No fim, número por rede para o Daniel decidir onde concentrar esforço.</p>
+      <div class="prog"><div class="fill" style="width:${tr.dia / tr.dias * 100}%"></div></div>
+      <p class="muted">Termina em ${tr.fim.toLocaleDateString('pt-BR')}.</p>
+    </div>
+    ${pecasHtml}
+    <div class="card">
+      <h3>✍️ Registrar leitura</h3>
+      <p class="muted">${fonteTxt} Campo vazio = pendente (nunca inventar número).</p>
+      <div class="formGrid">
+        <label>Peça<select id="mfPeca">${pecas.map(p => `<option value="${esc(p.slug)}">${esc(p.titulo)}</option>`).join('')}</select></label>
+        <label>Rede<select id="mfRede">${REDES.map(r => `<option value="${r}">${REDE_LABEL[r]}</option>`).join('')}</select></label>
+        <label>Viewers<input id="mfViewers" type="number" min="0" inputmode="numeric"></label>
+        <label>Visitas ao perfil<input id="mfVisitas" type="number" min="0" inputmode="numeric"></label>
+        <label>Curtidas<input id="mfCurtidas" type="number" min="0" inputmode="numeric"></label>
+        <label>Comentários<input id="mfComentarios" type="number" min="0" inputmode="numeric"></label>
+        <label>Salvamentos<input id="mfSalvamentos" type="number" min="0" inputmode="numeric"></label>
+        <label>Compartilhamentos<input id="mfCompart" type="number" min="0" inputmode="numeric"></label>
+        <label>Seguidores novos<input id="mfSegNovos" type="number" min="0" inputmode="numeric"></label>
+        <label>Inscritos (total)<input id="mfInscritos" type="number" min="0" inputmode="numeric"></label>
+        <label class="full">Nota<input id="mfNota" placeholder="ex.: leitura dos insights do Instagram"></label>
+      </div>
+      <div style="margin-top:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <button class="primary" id="mfSend">Registrar leitura</button>
+        <span id="mfMsg" class="muted"></span>
+      </div>
+    </div>`;
+  $('mfSend').onclick = postMetricaFromForm;
+}
+function formNum(id){ const v = $(id).value.trim(); return v === '' ? null : Number(v); }
+async function postMetricaFromForm(){
+  const btn = $('mfSend'), msg = $('mfMsg');
+  const rec = {
+    peca: $('mfPeca').value, rede: $('mfRede').value,
+    viewers: formNum('mfViewers'), visitas_perfil: formNum('mfVisitas'),
+    curtidas: formNum('mfCurtidas'), comentarios: formNum('mfComentarios'),
+    salvamentos: formNum('mfSalvamentos'), compartilhamentos: formNum('mfCompart'),
+    seguidores_novos: formNum('mfSegNovos'), inscritos_total: formNum('mfInscritos'),
+    lido_em: new Date().toISOString(), nota: $('mfNota').value.trim() || null
+  };
+  btn.disabled = true; msg.textContent = 'Registrando…';
+  try{
+    if(metricasMode === 'rpc'){
+      const r = await rpc('api_post_metrica', {p_token: token, p_peca: rec.peca, p_rede: rec.rede,
+        p_viewers: rec.viewers, p_visitas_perfil: rec.visitas_perfil, p_curtidas: rec.curtidas,
+        p_comentarios: rec.comentarios, p_salvamentos: rec.salvamentos,
+        p_compartilhamentos: rec.compartilhamentos, p_seguidores_novos: rec.seguidores_novos,
+        p_inscritos_total: rec.inscritos_total, p_lido_em: rec.lido_em, p_nota: rec.nota});
+      if(!r.ok) throw new Error(r.error || 'falha ao registrar');
+    } else {
+      let proj = projects.find(p => p.name === METRICAS_PROJECT_NAME);
+      if(!proj){
+        const c = await rpc('api_create_project', {p_token: token, p_name: METRICAS_PROJECT_NAME});
+        if(!c.ok) throw new Error(c.error || 'falha ao criar projeto de métricas');
+        await loadProjects();
+        proj = projects.find(p => p.name === METRICAS_PROJECT_NAME);
+      }
+      rec.fonte = username || 'daniel';
+      const r = await rpc('api_post_message', {p_token: token, p_project_id: proj.id,
+        p_body: '📊 ' + JSON.stringify(rec), p_kind: 'message'});
+      if(!r.ok) throw new Error(r.error || 'falha ao registrar');
+    }
+    msg.textContent = 'Leitura registrada ✓';
+    await loadMetricas();
+  }catch(e){ msg.textContent = 'Erro: ' + (e.message || e); }
+  finally{ btn.disabled = false; }
+}
+let metricasChannel = null;
+function subscribeMetricas(){
+  if(metricasChannel || metricasMode !== 'rpc') return;
+  metricasChannel = sb.channel('sala-metricas')
+    .on('postgres_changes', {event:'*', schema:'public', table:'metricas_lume_revela'}, () => { if(currentView === 'metricas') loadMetricas(); })
+    .on('postgres_changes', {event:'*', schema:'public', table:'pecas_lume_revela'}, () => { if(currentView === 'metricas') loadMetricas(); })
+    .subscribe();
+}
+
+// ----- Caixa de decisões -----
+let decisoesLoaded = false;
+async function fetchApprovals(){
+  const colsFull = 'id,project_id,author,body,created_at,approval_status,approval_by,approval_at';
+  const colsBase = 'id,project_id,author,body,created_at,approval_status';
+  let r = await sb.from('messages').select(colsFull).eq('kind','approval_request').order('created_at', {ascending:true}).limit(200);
+  if(r.error) r = await sb.from('messages').select(colsBase).eq('kind','approval_request').order('created_at', {ascending:true}).limit(200);
+  if(r.error) throw r.error;
+  return r.data || [];
+}
+async function loadDecisionsBadge(){
+  try{
+    const {count, error} = await sb.from('messages').select('id', {count:'exact', head:true})
+      .eq('kind','approval_request').eq('approval_status','pending');
+    const b = $('decBadge');
+    if(error || !count){ b.style.display = 'none'; return; }
+    b.textContent = count > 99 ? '99+' : count;
+    b.style.display = '';
+  }catch(e){ /* selo é acessório */ }
+}
+async function loadDecisoes(){
+  const view = $('decisoesView');
+  if(!decisoesLoaded) view.innerHTML = '<div class="card"><p class="muted">Carregando decisões…</p></div>';
+  try{
+    const all = await fetchApprovals();
+    decisoesLoaded = true;
+    renderDecisoes(all);
+  }catch(e){
+    view.innerHTML = `<div class="card"><p>Não consegui carregar as decisões agora (${esc(e.message||'erro')}). Tente Atualizar.</p></div>`;
+  }
+}
+function renderDecisoes(all){
+  const view = $('decisoesView');
+  const pending = all.filter(m => m.approval_status === 'pending')
+    .sort((a,b) => new Date(a.created_at) - new Date(b.created_at)); // mais antigo = mais urgente
+  const decided = all.filter(m => m.approval_status === 'approved' || m.approval_status === 'rejected')
+    .sort((a,b) => new Date(b.approval_at || b.created_at) - new Date(a.approval_at || a.created_at)).slice(0, 10);
+  const pendHtml = pending.length ? pending.map(m => `
+    <div class="decCard">
+      <div class="meta">${esc(projName(m.project_id))} · pedido de <b>${NAMES[m.author]||m.author}</b> · ${fmtTime(m.created_at)} · aguardando ${ago(m.created_at)}</div>
+      <div class="body">${esc(m.body)}</div>
+      <div class="acts">
+        <button class="ok" data-dec-appr="${m.id}">Aprovar</button>
+        <button class="bad" data-dec-rej="${m.id}">Recusar</button>
+        <button data-dec-goto="${m.project_id}|${m.id}">Ver conversa</button>
+      </div>
+    </div>`).join('')
+    : '<div class="card"><div class="emptyBox">Nenhuma decisão esperando você. 🎉<br><span class="muted">Quando Thomas ou Lume pedirem aprovação para algo que vai para o mundo, aparece aqui.</span></div></div>';
+  const histHtml = decided.length ? decided.map(m => {
+    const quando = m.approval_at ? fmtTime(m.approval_at) : fmtTime(m.created_at) + ' (data do pedido)';
+    const quem = m.approval_by ? (NAMES[m.approval_by]||m.approval_by) : 'Daniel';
+    return `<div class="histLine"><span class="chip ${m.approval_status}">${m.approval_status === 'approved' ? '✓ Aprovado' : '✗ Recusado'}</span>
+      <b>${esc(projName(m.project_id))}</b> · pedido de ${NAMES[m.author]||m.author} · decidido por ${quem} · ${quando}<br>
+      <span class="muted">${esc((m.body||'').slice(0,180))}</span>
+      <button data-dec-goto="${m.project_id}|${m.id}" style="font-size:12px;padding:3px 9px;margin-left:6px">Ver conversa</button></div>`;
+  }).join('') : '<p class="muted">Nenhuma decisão registrada ainda.</p>';
+  view.innerHTML = `
+    <div class="card" style="border:none;background:none;padding:0 2px">
+      <h3 style="font-size:17px">🗳️ Caixa de decisões</h3>
+      <p class="muted">Tudo que espera o seu sim, dos ${projects.length} projetos, do mais antigo para o mais novo. Só você aprova o que vai para o mundo.</p>
+    </div>
+    ${pendHtml}
+    <div class="card"><h3>Histórico recente</h3>${histHtml}</div>`;
+  view.querySelectorAll('[data-dec-appr]').forEach(b => b.onclick = async () => { await setApproval(b.dataset.decAppr, 'approved'); loadDecisoes(); loadDecisionsBadge(); });
+  view.querySelectorAll('[data-dec-rej]').forEach(b => b.onclick = async () => { await setApproval(b.dataset.decRej, 'rejected'); loadDecisoes(); loadDecisionsBadge(); });
+  view.querySelectorAll('[data-dec-goto]').forEach(b => b.onclick = () => { const [pid, mid] = b.dataset.decGoto.split('|'); showView('chat'); gotoMessage(pid, mid); });
 }
 
 if(token){ startApp(); }
