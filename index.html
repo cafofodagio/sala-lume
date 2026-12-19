@@ -802,7 +802,8 @@ const PECAS_FALLBACK = [
   {slug:'lua', titulo:'Carrossel da Lua — fato × teoria', formato:'carrossel', publicada_em:'2026-12-18T19:00:00-03:00', links:{instagram:'https://www.instagram.com/p/DhGxkH0jpAF/', facebook:'https://facebook.com/61597241770093/posts/pfbid02f7koLskBFGNWBNocEz2qcpGUEQoM67m49V7zoSBLx86ytxAiCFdnU8Bz7JzvqhoLl/', threads:'https://www.threads.com/@lumerevela/post/DhGyvOWDu9V'}, ordem:3},
   {slug:'ep3-tempo', titulo:'Três Olhares ep. 3 — tempo', formato:'vídeo', publicada_em:'2026-12-19T18:00:00-03:00', links:{}, ordem:4},
   {slug:'kardecismo', titulo:'Kardecismo — saudade e acolhimento', formato:'vídeo', publicada_em:'2026-12-20T20:00:00-03:00', links:{}, ordem:5},
-  {slug:'canal', titulo:'Canal (sinais gerais por rede)', formato:'canal', publicada_em:null, links:{}, ordem:6}
+  {slug:'canal', titulo:'Canal (sinais gerais por rede)', formato:'canal', publicada_em:null, links:{}, ordem:6},
+  {slug:'memento-mori', titulo:'Memento mori', formato:'vídeo', publicada_em:'2026-12-18T20:02:00-03:00', links:{}, ordem:10}
 ];
 const PLACAR = {base: 0.77, meta: 2.0, minViewers: 300};
 const TREGUA = {inicio: '2026-12-17T00:00:00-03:00', dias: 30};
@@ -832,6 +833,12 @@ function taxaDe(rec){
   return Number(rec.visitas_perfil) / Number(rec.viewers) * 100;
 }
 function fmtTaxa(t){ return t === null ? '<span class="pend">—</span>' : t.toFixed(2).replace('.', ','); }
+function fmtPct(v){ return num(v) === null ? '<span class="pend">—</span>' : Number(v).toLocaleString('pt-BR', {maximumFractionDigits: 1}) + '%'; }
+function fmtSeg(v){ return num(v) === null ? '<span class="pend">—</span>' : Number(v).toLocaleString('pt-BR', {maximumFractionDigits: 1}) + 's'; }
+function retencaoDe(rec){
+  if(!rec || num(rec.tempo_medio_s) === null || num(rec.duracao_s) === null || !Number(rec.duracao_s)) return null;
+  return Number(rec.tempo_medio_s) / Number(rec.duracao_s) * 100;
+}
 function idadeNaLeitura(peca, rec){
   if(!peca || !peca.publicada_em || !rec) return '—';
   const h = (new Date(rec.lido_em) - new Date(peca.publicada_em)) / 3600000;
@@ -929,11 +936,11 @@ function renderMetricas(){
     }
   }
   const compHtml = compRows.map(({p, rede, rec, t}) => {
-    if(!rede) return `<tr><td>${esc(p.titulo)}</td><td colspan="6"><span class="pend">sem leitura ainda</span></td></tr>`;
+    if(!rede) return `<tr><td>${esc(p.titulo)}</td><td colspan="8"><span class="pend">sem leitura ainda</span></td></tr>`;
     const salvComp = (rec && num(rec.viewers) && (num(rec.salvamentos) !== null || num(rec.compartilhamentos) !== null))
       ? ((num(rec.salvamentos)||0) + (num(rec.compartilhamentos)||0)) / Number(rec.viewers) * 100 : null;
     const best = (p.slug+'|'+rede) === bestKey;
-    return `<tr><td>${esc(p.titulo)} · ${REDE_LABEL[rede]}</td><td>${fmtNum(rec && rec.viewers)}</td><td>${fmtNum(rec && rec.visitas_perfil)}</td><td class="${best ? 'best' : ''}">${fmtTaxa(t)}</td><td>${fmtTaxa(salvComp)}</td><td>${fmtNum(rec && rec.seguidores_novos)}</td><td>${rec ? idadeNaLeitura(p, rec) : '—'}</td></tr>`;
+    return `<tr><td>${esc(p.titulo)} · ${REDE_LABEL[rede]}</td><td>${fmtNum(rec && rec.viewers)}</td><td>${fmtNum(rec && rec.visitas_perfil)}</td><td class="${best ? 'best' : ''}">${fmtTaxa(t)}</td><td>${fmtTaxa(salvComp)}</td><td>${fmtNum(rec && rec.seguidores_novos)}</td><td>${fmtPct(retencaoDe(rec))}</td><td>${fmtPct(rec && rec.skip_pct)}</td><td>${rec ? idadeNaLeitura(p, rec) : '—'}</td></tr>`;
   }).join('');
   const recHtml = bestKey
     ? `<p style="margin-top:8px">Candidata à terceira vaga de fixado pela régua (maior visitas/100 com ≥${PLACAR.minViewers} viewers): <b>${esc(pecaBy[bestKey.split('|')[0]].titulo)} · ${REDE_LABEL[bestKey.split('|')[1]]}</b>. A decisão é da leitura de segunda à noite — fixar é toque manual do Daniel no app.</p>`
@@ -948,18 +955,28 @@ function renderMetricas(){
       if(!rec) return `<div class="redeLine"><b>${REDE_LABEL[rede]}</b>${link} — <span class="pend">leitura pendente</span></div>`;
       const t = taxaDe(rec);
       const partes = [`viewers ${fmtNum(rec.viewers)}`, `visitas ${fmtNum(rec.visitas_perfil)}`, `taxa ${fmtTaxa(t)}/100`];
+      if(num(rec.views) !== null) partes.push(`views ${fmtNum(rec.views)}`);
       if(num(rec.curtidas) !== null) partes.push(`curtidas ${fmtNum(rec.curtidas)}`);
       if(num(rec.comentarios) !== null) partes.push(`comentários ${fmtNum(rec.comentarios)}`);
       if(num(rec.salvamentos) !== null) partes.push(`salvamentos ${fmtNum(rec.salvamentos)}`);
       if(num(rec.compartilhamentos) !== null) partes.push(`compartilhamentos ${fmtNum(rec.compartilhamentos)}`);
       if(num(rec.seguidores_novos) !== null) partes.push(`seguidores novos ${fmtNum(rec.seguidores_novos)}`);
       if(num(rec.inscritos_total) !== null) partes.push(`inscritos ${fmtNum(rec.inscritos_total)}`);
-      return `<div class="redeLine"><b>${REDE_LABEL[rede]}</b>${link} — ${partes.join(' · ')}<br><span class="muted">lido em ${fmtTime(rec.lido_em)} por ${NAMES[rec.fonte]||rec.fonte||'—'}${rec.nota ? ' · ' + esc(rec.nota) : ''}</span></div>`;
+      const diag = [];
+      if(num(rec.duracao_s) !== null) diag.push(`duração ${fmtSeg(rec.duracao_s)}`);
+      if(num(rec.tempo_medio_s) !== null) diag.push(`tempo médio ${fmtSeg(rec.tempo_medio_s)}`);
+      const ret = retencaoDe(rec);
+      if(ret !== null) diag.push(`retenção ${fmtPct(ret)}`);
+      if(num(rec.skip_pct) !== null) diag.push(`skip ${fmtPct(rec.skip_pct)}`);
+      if(num(rec.pct_nao_seguidores) !== null) diag.push(`não seguidores ${fmtPct(rec.pct_nao_seguidores)}`);
+      if(num(rec.pct_descoberta) !== null) diag.push(`descoberta ${fmtPct(rec.pct_descoberta)}`);
+      const diagHtml = diag.length ? `<br><span class="muted">diagnóstico: ${diag.join(' · ')}</span>` : '';
+      return `<div class="redeLine"><b>${REDE_LABEL[rede]}</b>${link} — ${partes.join(' · ')}${diagHtml}<br><span class="muted">lido em ${fmtTime(rec.lido_em)} por ${NAMES[rec.fonte]||rec.fonte||'—'} · idade na leitura: ${idadeNaLeitura(p, rec)}${rec.nota ? ' · ' + esc(rec.nota) : ''}</span></div>`;
     }).join('') : '<div class="redeLine"><span class="pend">sem links nem leituras ainda</span></div>';
     return `<div class="card"><h3>${esc(p.titulo)}</h3><p class="muted">${esc(p.formato||'')} · ${estreia}</p>${lines}</div>`;
   }).join('');
   const fonteTxt = metricasMode === 'rpc'
-    ? 'Fonte: tabela de métricas (Pacote 4). Thomas e Lume registram leituras pela API (api_post_metrica) ou pelo formulário abaixo.'
+    ? 'Fonte: tabela de métricas (Pacotes 4 e 5). Thomas e Lume registram leituras pela API (api_post_metrica) ou pelo formulário abaixo. Retenção = tempo médio ÷ duração; idade na leitura é calculada da estreia até a leitura.'
     : 'Fonte: registros estruturados no projeto "Métricas — Lume Revela" (a migração do Pacote 4 ainda não foi aplicada; quando for, o painel passa a ler da tabela automaticamente).';
   view.innerHTML = `
     <div class="card">
@@ -972,7 +989,7 @@ function renderMetricas(){
     <div class="card">
       <h3>⚖️ Comparação — Lua × Ep. 3 × Kardecismo</h3>
       <p class="muted">Leitura comparada de segunda (21/12) à noite decide a terceira vaga de fixado. Comparação por taxas/100 viewers, com a idade de cada peça na leitura (janelas diferentes: ~72h / ~48h / ~24h).</p>
-      <div class="tblWrap"><table class="cmp"><thead><tr><th>Peça · rede</th><th>Viewers</th><th>Visitas</th><th>Visitas/100</th><th>Salv+Comp/100</th><th>Seg. novos</th><th>Idade na leitura</th></tr></thead><tbody>${compHtml}</tbody></table></div>
+      <div class="tblWrap"><table class="cmp"><thead><tr><th>Peça · rede</th><th>Viewers</th><th>Visitas</th><th>Visitas/100</th><th>Salv+Comp/100</th><th>Seg. novos</th><th>Retenção</th><th>Skip</th><th>Idade na leitura</th></tr></thead><tbody>${compHtml}</tbody></table></div>
       ${recHtml}
     </div>
     <div class="card">
@@ -996,6 +1013,12 @@ function renderMetricas(){
         <label>Compartilhamentos<input id="mfCompart" type="number" min="0" inputmode="numeric"></label>
         <label>Seguidores novos<input id="mfSegNovos" type="number" min="0" inputmode="numeric"></label>
         <label>Inscritos (total)<input id="mfInscritos" type="number" min="0" inputmode="numeric"></label>
+        <label>Views (visualizações)<input id="mfViews" type="number" min="0" inputmode="numeric"></label>
+        <label>Duração da peça (s)<input id="mfDuracao" type="number" min="0" step="0.1" inputmode="decimal"></label>
+        <label>Tempo médio assistido (s)<input id="mfTempoMedio" type="number" min="0" step="0.1" inputmode="decimal"></label>
+        <label>Skip (%)<input id="mfSkip" type="number" min="0" max="100" step="0.1" inputmode="decimal"></label>
+        <label>Não seguidores (%)<input id="mfNaoSeg" type="number" min="0" max="100" step="0.1" inputmode="decimal"></label>
+        <label>Origem descoberta (%)<input id="mfDescoberta" type="number" min="0" max="100" step="0.1" inputmode="decimal"></label>
         <label class="full">Nota<input id="mfNota" placeholder="ex.: leitura dos insights do Instagram"></label>
       </div>
       <div style="margin-top:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
@@ -1014,16 +1037,29 @@ async function postMetricaFromForm(){
     curtidas: formNum('mfCurtidas'), comentarios: formNum('mfComentarios'),
     salvamentos: formNum('mfSalvamentos'), compartilhamentos: formNum('mfCompart'),
     seguidores_novos: formNum('mfSegNovos'), inscritos_total: formNum('mfInscritos'),
+    views: formNum('mfViews'), duracao_s: formNum('mfDuracao'),
+    tempo_medio_s: formNum('mfTempoMedio'), skip_pct: formNum('mfSkip'),
+    pct_nao_seguidores: formNum('mfNaoSeg'), pct_descoberta: formNum('mfDescoberta'),
     lido_em: new Date().toISOString(), nota: $('mfNota').value.trim() || null
   };
   btn.disabled = true; msg.textContent = 'Registrando…';
+  let semDiag = false;
   try{
     if(metricasMode === 'rpc'){
-      const r = await rpc('api_post_metrica', {p_token: token, p_peca: rec.peca, p_rede: rec.rede,
+      const base = {p_token: token, p_peca: rec.peca, p_rede: rec.rede,
         p_viewers: rec.viewers, p_visitas_perfil: rec.visitas_perfil, p_curtidas: rec.curtidas,
         p_comentarios: rec.comentarios, p_salvamentos: rec.salvamentos,
         p_compartilhamentos: rec.compartilhamentos, p_seguidores_novos: rec.seguidores_novos,
-        p_inscritos_total: rec.inscritos_total, p_lido_em: rec.lido_em, p_nota: rec.nota});
+        p_inscritos_total: rec.inscritos_total, p_lido_em: rec.lido_em, p_nota: rec.nota};
+      let r = await rpc('api_post_metrica', {...base,
+        p_views: rec.views, p_duracao_s: rec.duracao_s, p_tempo_medio_s: rec.tempo_medio_s,
+        p_skip_pct: rec.skip_pct, p_pct_nao_seguidores: rec.pct_nao_seguidores,
+        p_pct_descoberta: rec.pct_descoberta});
+      if(!r.ok){
+        // Pacote 5 ainda não aplicado: registra sem os campos de diagnóstico
+        r = await rpc('api_post_metrica', base);
+        if(r.ok) semDiag = true;
+      }
       if(!r.ok) throw new Error(r.error || 'falha ao registrar');
     } else {
       let proj = projects.find(p => p.name === METRICAS_PROJECT_NAME);
@@ -1038,7 +1074,7 @@ async function postMetricaFromForm(){
         p_body: '📊 ' + JSON.stringify(rec), p_kind: 'message'});
       if(!r.ok) throw new Error(r.error || 'falha ao registrar');
     }
-    msg.textContent = 'Leitura registrada ✓';
+    msg.textContent = semDiag ? 'Leitura registrada ✓ (diagnóstico aguarda o Pacote 5)' : 'Leitura registrada ✓';
     await loadMetricas();
   }catch(e){ msg.textContent = 'Erro: ' + (e.message || e); }
   finally{ btn.disabled = false; }

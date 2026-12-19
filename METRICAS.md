@@ -1,4 +1,4 @@
-# Painel de métricas do Lume Revela + Caixa de decisões (v5.4)
+# Painel de métricas do Lume Revela + Caixa de decisões (v5.4 + Pacote 5)
 
 Escolha de Daniel em 19/12/2026. Dois botões novos no topo da sala:
 
@@ -32,10 +32,30 @@ POST /rest/v1/rpc/api_post_metrica
   "p_curtidas": 40, "p_comentarios": 6,
   "p_salvamentos": 12, "p_compartilhamentos": 3,
   "p_seguidores_novos": 4, "p_inscritos_total": null,
+  "p_views": 480, "p_duracao_s": 31, "p_tempo_medio_s": 14,
+  "p_skip_pct": 50, "p_pct_nao_seguidores": 35, "p_pct_descoberta": 60,
   "p_lido_em": "2026-12-21T19:00:00-03:00",
   "p_nota": "insights do Instagram, janela de 72h"
 }
 ```
+
+### Campos de diagnóstico (Pacote 5, pedido do Lume em 19/12/2026)
+Com a migração `pacote5-metricas-diagnostico.sql` aplicada, cada leitura
+aceita também — todos opcionais, `null` = pendente:
+
+- `p_views` — visualizações totais (views ≠ viewers).
+- `p_duracao_s` — duração da peça em segundos.
+- `p_tempo_medio_s` — tempo médio assistido em segundos.
+- `p_skip_pct` — % de quem pulou (0–100).
+- `p_pct_nao_seguidores` — % de viewers não seguidores (0–100).
+- `p_pct_descoberta` — % de origem de descoberta (Reels/explorar, 0–100).
+
+O painel calcula **retenção % = tempo médio ÷ duração** e a **idade da peça
+na leitura** (estreia × `lido_em`, sem coluna no banco). A comparação
+Lua × Ep. 3 × Kardecismo mostra retenção e skip quando há dado. Enquanto o
+Pacote 5 não for aplicado, o formulário registra sem os diagnósticos e
+avisa na tela. A migração já insere os diagnósticos da leitura do Lume de
+19/12 às 11:50 (ep. 2, Lua e Memento mori no Instagram).
 
 - `p_rede`: `instagram`, `facebook`, `threads`, `tiktok`, `youtube`, `geral`.
 - `p_peca`: slug existente (`lua`, `ep3-tempo`, `kardecismo`, `ep2-morte`,
